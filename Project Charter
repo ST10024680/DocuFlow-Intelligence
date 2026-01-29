@@ -1,0 +1,74 @@
+RICOH AI DOCUMENT EXTRACTOR
+Project Charter
+
+1. Purpose
+To build a secure, RICOH‑themed AI documents extractor that automates ingestion, extraction, indexing, and analysis of business documents (contracts, invoices, bank statements, purchase orders, quotes). The platform will enable conversational interaction with documents, highlight anomalies, and integrate with SharePoint, DocuWare, and external APIs (Application Programming Interface).
+
+2. Business Case
+Organizations spend significant time and resources processing critical documents manually. Errors, compliance risks, and inefficiencies are common. By leveraging AI (Gemini), this platform reduces operational costs, improves compliance, and enhances decision‑making through automation and insights.
+
+ 3. Objectives
+	Secure authentication 
+with login/sign‑up and role‑based access.  
+	Document ingestion 
+from portal, SharePoint, and company systems.  
+	Extraction & indexing 
+for structured search and retrieval.  
+	Conversational AI 
+to chat with documents and receive insights.  
+	Red flag detection 
+for anomalies and compliance risks.  
+	Integration
+with SharePoint, DocuWare, and external APIs.  
+	Credit system 
+with payment gateway for monetization.  
+	Security hardening
+against SQL injections and vulnerabilities.  
+
+4. Scope
+In‑Scope: Secure portal, document ingestion/extraction, AI chat, red flag detection, SharePoint/DocuWare connectors, JSON API exchange, credit/payment system, RICOH‑themed interface.  
+Out‑of‑Scope: Mobile apps (initial phase), non‑business document types, advanced predictive analytics beyond anomaly detection.
+
+5. Stakeholders
+- Project Sponsor: Executive leadership.  
+- Project Manager: Oversees planning, execution, and delivery.  
+- Development Team: Backend, frontend, AI engineers.  
+- QA Team: Ensures quality and security.  
+- End Users: Business analysts, compliance officers, finance teams.  
+
+ 6. Deliverables
+- Secure portal with authentication.  
+- Document ingestion and indexing pipeline.  
+- AI chat interface with Gemini integration.  
+- Red flag detection engine.  
+- SharePoint and DocuWare connectors.  
+- API endpoints for JSON exchange.  
+- Credit and payment system.  
+- RICOH‑themed interface.  
+
+7. Timeline
+- Initiation: 2 weeks.  
+- Design: 3 weeks.  
+- Development: 8weeks.  
+- Testing: 3 weeks.  
+- Deployment: 2 weeks.  
+- Closure: 1 week.  
+
+8. Risks
+- Data security risks
+Mitigate with encryption and OWASP standards.  
+- Integration challenges
+Early testing with SharePoint/DocuWare APIs.  
+- Credit misuse
+Implement strict monitoring.  
+- Timeline delays
+Agile sprints and regular reviews.  
+
+ 9. Budget
+- Development resources.  
+- AI/DocuWare connector licensing.  
+- Infrastructure costs.  
+- Payment gateway fees.  
+
+ 10. Approval
+This charter formally authorizes the project and empowers the project manager to allocate organizational resources to achieve objectives.
