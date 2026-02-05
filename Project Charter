@@ -74,13 +74,10 @@ Implement strict monitoring.
 Agile sprints and regular reviews.  
 -Prompt injection
 Users upload documents that AI reads
-Strict system prompts
 -Integration 
 API changes breaking your app
-Robust retry logic
 -Compliance failure	
 Storing data in wrong region
-Data residency control
 
 
  9. Budget
