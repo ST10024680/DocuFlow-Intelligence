@@ -8,6 +8,7 @@ To build a secure, RICOH‑themed AI documents extractor that automates ingestio
 Organizations spend significant time and resources processing critical documents manually. Errors, compliance risks, and inefficiencies are common. By leveraging AI (Gemini), this platform reduces operational costs, improves compliance, and enhances decision‑making through automation and insights.
 
  3. Objectives
+To automate document extraction, risk detection and enterprise insights using AI.
 	Secure authentication 
 with login/sign‑up and role‑based access.  
 	Document ingestion 
@@ -26,7 +27,7 @@ with payment gateway for monetization.
 against SQL injections and vulnerabilities.  
 
 4. Scope
-In‑Scope: Secure portal, document ingestion/extraction, AI chat, red flag detection, SharePoint/DocuWare connectors, JSON API exchange, credit/payment system, RICOH‑themed interface.  
+In‑Scope: Secure portal, document ingestion/extraction, Docuware integrations, AI chat, red flag detection, SharePoint/DocuWare connectors, JSON API exchange, credit/payment system, RICOH‑themed interface.  
 Out‑of‑Scope: Mobile apps (initial phase), non‑business document types, advanced predictive analytics beyond anomaly detection.
 
 5. Stakeholders
@@ -47,12 +48,20 @@ Out‑of‑Scope: Mobile apps (initial phase), non‑business document types, ad
 - RICOH‑themed interface.  
 
 7. Timeline
-- Initiation: 2 weeks.  
-- Design: 3 weeks.  
-- Development: 8weeks.  
-- Testing: 3 weeks.  
-- Deployment: 2 weeks.  
-- Closure: 1 week.  
+Phase 1: Initiation (2 weeks)
+-	Planning
+-	Basic UI
+Phase 2: AI core (3 weeks)
+-	Gemini extraction
+-	Indexing
+Phase 3: Integrations (8 weeks)
+-	Docuware
+Phase 4: Testing (3 weeks)
+-	Credit logic
+Phase 5: Security
+-	Localhost deployment
+-	Performance tuning  
+Phase 6:Closure (1 week) 
 
 8. Risks
 - Data security risks
@@ -63,6 +72,16 @@ Early testing with SharePoint/DocuWare APIs.
 Implement strict monitoring.  
 - Timeline delays
 Agile sprints and regular reviews.  
+-Prompt injection
+Users upload documents that AI reads
+Strict system prompts
+-Integration 
+API changes breaking your app
+Robust retry logic
+-Compliance failure	
+Storing data in wrong region
+Data residency control
+
 
  9. Budget
 - Development resources.  
