@@ -15,19 +15,63 @@ loginLink.addEventListener('click', (e) => {
     e.preventDefault();
     container.classList.remove('active');
 });
+//// password mamanger================================================================
+//// Delay autofill by switching input types on focus
+//const emailInput = document.getElementById('email1');
+//const passInput = document.getElementById('pass1');
 
-// EYE TOGGLE
+//emailInput.addEventListener('focus', function () {
+//    this.type = 'email';
+//});
+
+//passInput.addEventListener('focus', function () {
+//    this.type = 'password';
+//});
+// EYE TOGGLE==================================================================
 document.getElementById('togglePassword').addEventListener('click', function () {
     const f = document.getElementById('pass1');
-    f.type = f.type === 'password' ? 'text' : 'password';
-    this.classList.toggle('bi-eye'); this.classList.toggle('bi-eye-slash');
+    if (f.type === 'password') {
+        f.type = 'text';
+        this.setAttribute('name', 'lock-open-alt');
+    } else {
+        f.type = 'password';
+        this.setAttribute('name', 'lock-alt');
+    }
 });
+
 document.getElementById('togglePassword2').addEventListener('click', function () {
     const f = document.getElementById('pass2');
-    f.type = f.type === 'password' ? 'text' : 'password';
-    this.classList.toggle('bi-eye'); this.classList.toggle('bi-eye-slash');
+    if (f.type === 'password') {
+        f.type = 'text';
+        this.setAttribute('name', 'lock-open-alt');
+    } else {
+        f.type = 'password';
+        this.setAttribute('name', 'lock-alt');
+    }
 });
-// ====== BUTTON DODGE SYSTEM (WORKS FOR BOTH FORMS) ======
+
+document.getElementById('togglePassword3').addEventListener('click', function () {
+    const f = document.getElementById('pass3');
+    if (f.type === 'password') {
+        f.type = 'text';
+        this.setAttribute('name', 'lock-open-alt');
+    } else {
+        f.type = 'password';
+        this.setAttribute('name', 'lock-alt');
+    }
+});
+
+//document.getElementById('togglePassword2').addEventListener('click', function () {
+//    const f = document.getElementById('pass2');
+//    f.type = f.type === 'password' ? 'text' : 'password';
+//    this.classList.toggle('bi-eye'); this.classList.toggle('bi-eye-slash');
+//});
+//document.getElementById('togglePassword3').addEventListener('click', function () {
+//    const f = document.getElementById('pass3');
+//    f.type = f.type === 'password' ? 'text' : 'password';
+//    this.classList.toggle('bi-eye'); this.classList.toggle('bi-eye-slash');
+//});
+// ====== BUTTON DODGE SYSTEM (WORKS FOR BOTH FORMS) ===================================
 
 document.querySelectorAll('.form-box form').forEach(form => {
 
@@ -164,34 +208,42 @@ const auth = getAuth(app);
 signOut(auth).catch(() => { });
 
 // Set default persistence to session
-setPersistence(auth, browserSessionPersistence);
-//button.youtube video
 
 
 
 
 
-
+// ====== PASSWORD VALIDATION =====================================================================
 document.getElementById('register-btn').addEventListener("click", function (event) {
     event.preventDefault()
-    //inputs from youtube video
+    //inputs from guy on youtube video
     const email = document.getElementById('email2').value;
     const password = document.getElementById('pass2').value;
-    // ====== PASSWORD VALIDATION ======
+    const confirmPassword = document.getElementById('pass3').value;
+
+    
     const errors = [];
 
-    if (password.length < 6 || password.length > 10) errors.push("• Be between 6 and 10 characters");
-    if (!/[A-Z]/.test(password)) errors.push("• Contain at least one uppercase letter");
-    if (!/[a-z]/.test(password)) errors.push("• Contain at least one lowercase letter");
-    if (!/[0-9]/.test(password)) errors.push("• Contain at least one number");
-    if (!/[\^$*.\[\]{}()?"!@#%&/\\,><':;|_~]/.test(password)) errors.push("• Contain at least one special character");
+    if (password.length < 6) errors.push("• Minimum of 6 characters");
+    if (!/[A-Z]/.test(password)) errors.push("• At least one uppercase letter");
+    if (!/[a-z]/.test(password)) errors.push("• At least one lowercase letter");
+    if (!/[0-9]/.test(password)) errors.push("• At least one number");
+    if (!/[\^$*.\[\]{}()?"!@#%&/\\,><':;|_~]/.test(password)) errors.push("• At least one special character" + "= @ # $ % ^ & * () _+ -  {} []:'<>,!.?/ \|`~");
+    
+
 
     if (errors.length > 0) {
-        alert("Password must:\n" + errors.join("\n"));
+        alert("Password must have:\n" + errors.join("\n"));
         return;
     }
 
-   
+    if (password !== confirmPassword) {
+        alert("❌ Passwords do not match!");
+        return;
+    }
+
+
+
     createUserWithEmailAndPassword(auth, email, password)
    
         .then((userCredential) => {
@@ -230,27 +282,17 @@ document.getElementById('register-btn').addEventListener("click", function (even
 
 
 
-const login = document.getElementById('login-btn');
-login.addEventListener("click", function (event) {
-    event.preventDefault()
-    //inputs from youtube video
+document.getElementById('login-btn').addEventListener("click", function (event) {
+    event.preventDefault();
     const email = document.getElementById('email1').value;
     const password = document.getElementById('pass1').value;
-    const remember = document.getElementById('remember').checked;
-    //clear session for non-redierecting function, doesnt work thou
-    const persistence = remember ? browserLocalPersistence : browserSessionPersistence;
 
-    setPersistence(auth, persistence)
-        .then(() => {
-            return signInWithEmailAndPassword(auth, email, password);
-        })
+    signInWithEmailAndPassword(auth, email, password)
         .then((userCredential) => {
             const user = userCredential.user;
             window.location.href = "/Grand";
         })
         .catch((error) => {
-            const errorCode = error.code;
-            const errorMessage = error.message;
             alert("Login failed: " + error.message);
         });
 });
@@ -339,55 +381,79 @@ document.getElementById("github-btn").addEventListener("click", function () {
         });
 
 });
-//DONT NEED TO DUPLICATE IT
 
-//const user = auth.currentUser;
-//function updateUserProfile(user) {
-//    const grandusername = user.displayName;
-//    const grandemail = user.email;
-//    const grandprofile = user.photoURL;
-//    //update the profile sectoin with user data
-//    document.getElementById("grandusername").textContent = grandusername;
-//    document.getElementById("grandemail").textContent = grandemail;
-//    document.getElementById("grandprofile").src = grandprofile;
+//CAPS LOCKS CODE BELOW============================================================================
 
-//}
+//var password1 = document.getElementById("pass1");
+//var text1 = document.getElementById("text1");
+//password1.addEventListener("keyup", function (event) {
 
-//onAuthStateChanged(auth, (user) => {
-//    if (user) {
-//        updateUserProfile(user);
-//        const uid = user.uid;
-//        return uid;
+//    if (event.getModifierState("CapsLock")) {
+//        text1.style.display = "block";
 //    } else {
-//        alert("create account & login");
-//        window.location.href = "/auth/Login";
+//        text1.style.display = "none"
 //    }
 //});
-//github end
 
-//CAPS LOCKS CODE BELOW
+//var password2 = document.getElementById("pass2");
+//var text2 = document.getElementById("text2");
+//password2.addEventListener("keyup", function (event) {
+
+//    if (event.getModifierState("CapsLock")) {
+//        text2.style.display = "block";
+//    } else {
+//        text2.style.display = "none"
+//    }
+//});
+
+//var password3 = document.getElementById("pass3");
+//var text3 = document.getElementById("text3");
+//password3.addEventListener("keyup", function (event) {
+
+//    if (event.getModifierState("CapsLock")) {
+//        text3.style.display = "block";
+//    } else {
+//        text3.style.display = "none"
+//    }
+//});
+//console.log("pass3:", document.getElementById("pass3"));
+//console.log("text3:", document.getElementById("text3"));
+
 
 var password1 = document.getElementById("pass1");
 var text1 = document.getElementById("text1");
-password1.addEventListener("keyup", function (event) {
-
-    if (event.getModifierState("CapsLock")) {
-        text1.style.display = "block";
-    } else {
-        text1.style.display = "none"
-    }
-});
+if (password1) {
+    password1.addEventListener("keyup", function (event) {
+        if (event.getModifierState("CapsLock")) {
+            text1.style.display = "block";
+        } else {
+            text1.style.display = "none";
+        }
+    });
+}
 
 var password2 = document.getElementById("pass2");
 var text2 = document.getElementById("text2");
-password2.addEventListener("keyup", function (event) {
+if (password2) {
+    password2.addEventListener("keyup", function (event) {
+        if (event.getModifierState("CapsLock")) {
+            text2.style.display = "block";
+        } else {
+            text2.style.display = "none";
+        }
+    });
+}
 
-    if (event.getModifierState("CapsLock")) {
-        text2.style.display = "block";
-    } else {
-        text2.style.display = "none"
-    }
-});
-
+var password3 = document.getElementById("pass3");
+var text3 = document.getElementById("text3");
+if (password3) {
+    password3.addEventListener("keyup", function (event) {
+        if (event.getModifierState("CapsLock")) {
+            text3.style.display = "block";
+        } else {
+            text3.style.display = "none";
+        }
+    });
+}
 
 //CAPS LOCK CODE END

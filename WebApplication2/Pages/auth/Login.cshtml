@@ -70,11 +70,15 @@
             opacity: 0;
             transition-delay: calc(.1s * var(--D));
         }
-
+        /*register content that got pushed to the right: padding: 0 60px 0 80px;*/
         .form-box.Register {
             right: 0;
-            padding: 0 60px;
+            padding: 0 60px 0 90px;
         }
+        .form-box.Register h2 {
+    position: relative;
+    z-index: 10;
+}
 
             .form-box.Register .animation {
                 transform: translateX(120%);
@@ -104,19 +108,22 @@
         }
 
         .input-box input {
-            width: 110%;
+            width: 100%;
             height: 100%;
             background: transparent;
             border: none;
             outline: none;
             font-size: 16px;
-            color: #DA1745;
+            color: #aaaaaa;
             font-weight: 600;
             border-bottom: 2px solid #DA1745;
             padding-right: 23px;
             transition: .5s;
         }
-
+        .form-box.Register .input-box input {
+    width: 112%;
+    margin-left: -10%;
+}
             .input-box input:focus,
             .input-box input:valid {
                 border-bottom: 2px solid #800000;
@@ -228,11 +235,11 @@
             filter: blur(10px);
             transition-delay: calc(.1s * var(--D));
         }
-
+        /*changed the triangle*/
         .info-content.Register {
             left: 0;
             text-align: left;
-            padding: 0 150px 60px 38px;
+            padding: 0 80px 60px 38px;
             pointer-events: none;
         }
 
@@ -260,7 +267,7 @@
         .info-content p {
             font-size: 16px;
         }
-
+                /*triangle shape for login page*/
         .container .curved-shape {
             position: absolute;
             right: 0;
@@ -268,7 +275,7 @@
             height: 600px;
             width: 850px;
             background: linear-gradient(45deg, #25252b, #DA1745);
-            transform: rotate(10deg) skewY(40deg);
+            transform: rotate(10deg) skewY(35deg);
             transform-origin: bottom right;
             transition: 1.5s ease;
             transition-delay: 1.6s;
@@ -278,27 +285,27 @@
             transform: rotate(0deg) skewY(0deg);
             transition-delay: .5s;
         }
-
+        /*triangle shape for register page*/
         .container .curved-shape2 {
             position: absolute;
-            left: 250px;
+            left: 120px;/*here*/
             top: 100%;
             height: 700px;
-            width: 850px;
+            width: 1000px;
             background: #25252b;
             border-top: 3px solid #DA1745;
-            transform: rotate(0deg) skewY(0deg);
+            transform: rotate(10deg) skewY(35deg);
             transform-origin: bottom left;
             transition: 1.5s ease;
             transition-delay: .5s;
         }
 
         .container.active .curved-shape2 {
-            transform: rotate(-11deg) skewY(-41deg);
+            transform: rotate(-10deg) skewY(-36deg);
             transition-delay: 1.2s;
         }
     </style>
-        <script type="module" src="~/js/javascript.js"></script>
+        @* <script type="module" src="~/js/javascript.js"></script> *@
        @*  //favicon *@
         <link rel="apple-touch-icon" sizes="180x180" href="~/apple-touch-icon.png">
         <link rel="icon" type="image/png" sizes="32x32" href="~/favicon-32x32.png">
@@ -346,36 +353,35 @@
         </div>
 
 
-        <div class="form-box Login id= "logs">
+                            <div class="form-box Login">
             <h2 class="animation" style="--D:0; --S:21; font-family: 'Arial'"><b>Login </b></h2>
             <form action="#">
                 
                     <div class="input-box animation" style="--D:1; --S:22">
-                        <input type="email" placeholder="Email" id="email1" autocomplete="on" required>
+                        <input type="email" placeholder="Email" id="email1" autocomplete="off" required>
                         <label for=""></label>
                         <box-icon name='envelope' type='solid' color="gray"></box-icon>
                     </div>
 
                 <div class="input-box animation" style="--D:2; --S:23">
-                    <input type="password" placeholder="Password" id="pass1" required>
+                    <input type="password" placeholder="Password" id="pass1" autocomplete="off" required>
                     <p id="text1" style="display:none;">Caps lock is ON.</p>
                     <label for=""></label>
-                    <box-icon name='lock-alt' type='solid' color="gray"></box-icon>
-                    <i class="bi-eye" id="togglePassword" style="cursor:pointer;"></i>
+                                        <box-icon name='lock-alt' type='solid' id="togglePassword" color="gray"></box-icon>
+                  
 
                 </div>
-                <br />
-                <br />
 
-                <label for="remember" class="centered-flex animation" style="--D:1.8; --S:25">
+                @* <label for="remember" class="centered-flex animation" style="--D:1.8; --S:25">
                     <input type="checkbox" id="remember"> Remember me
-                </label>
+                </label> *@
                 <br>
-                <a href="#" id="forgotLink" class="animation" style="--D:1.8; --S:25">Forgot Password?</a>
+                <br />
+                <a href="#" id="forgotLink" class="animation" style="--D:0.1; --S:26">Forgot Password?</a>
 
 
                 <div class="input-box animation" style="--D:3; --S:24">
-                    <button class="btn" type="submit" id="login-btn">Login</button>
+                    <button class="btn" type="button" id="login-btn">Login</button>
                 </div>
                 <div class="input-box animation" style="--D:4; --S:24">
                     <ul class="wrapper">
@@ -388,10 +394,7 @@
                             <span><i class="fab fa-github"></i></span>
                         </li>
 
-                        <li class="icon youtube">
-                            <span class="tooltip">Youtube</span>
-                            <span><i class="fab fa-youtube"></i></span>
-                        </li>
+                      
                     </ul>
                 </div>
                 <div class="regi-link animation" style="--D:4; --S:25">
@@ -428,10 +431,19 @@
                 <div class="input-box animation" style="--li:19; --S:3">
                     <input type="password" placeholder="Create New Password" id="pass2" required>
                      <p id="text2" style="display:none;">Caps lock is ON.</p>
-                    <label for=""></label>
-                    <box-icon name='lock-alt' type='solid' color="gray"></box-icon>
-                    <i class="bi-eye" id="togglePassword2" style="cursor:pointer;"></i>
+                    @* <label for=""></label> *@
+                    <box-icon name='lock-alt' type='solid' id="togglePassword2" color="gray"></box-icon>
+                    
                 </div>
+
+
+                                        <div class="input-box animation" style="--li:19; --S:3">
+                                            <input type="password" placeholder="Confirm Password" id="pass3" required>
+                                            <p id="text3" style="display:none;">Caps lock is ON.</p>
+                                            @* <label for=""></label> *@
+                                            <box-icon name='lock-alt' type='solid' id="togglePassword3" color="gray"></box-icon>
+                                            </div>
+
                                         <br />
                                         <br />
 
@@ -457,7 +469,7 @@
 
 
         
-                    <script type="module" src="~/js/javascript.js"></script>
+                                    <script type="module" src="~/js/javascript.js"></script>
         
                     <script src="https://unpkg.com/boxicons@2.1.4/dist/boxicons.js"></script>
 

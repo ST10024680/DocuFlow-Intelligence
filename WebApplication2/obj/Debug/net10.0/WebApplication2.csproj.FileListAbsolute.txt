@@ -15,12 +15,16 @@ C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\ne
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\WebApplication2.MvcApplicationPartsAssemblyInfo.cache
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\WebApplication2.RazorAssemblyInfo.cache
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\WebApplication2.RazorAssemblyInfo.cs
+C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\WebApplication2.sourcelink.json
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\rjimswa.dswa.cache.json
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\rjsmrazor.dswa.cache.json
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\rjsmcshtml.dswa.cache.json
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\scopedcss\Pages\Shared\_Layout.cshtml.rz.scp.css
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\scopedcss\bundle\WebApplication2.styles.css
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\scopedcss\projectbundle\WebApplication2.bundle.scp.css
+C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\k5y34cvxed-{0}-ea0k9l9fjz-ea0k9l9fjz.gz
+C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\8ugws988hw-{0}-8vp8b37llw-8vp8b37llw.gz
+C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\tgyq2o6mdx-{0}-3r8b2a0bt1-3r8b2a0bt1.gz
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\1jivc7nuui-{0}-bqjiyaj88i-bqjiyaj88i.gz
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\soitye6mmu-{0}-c2jlpeoesf-c2jlpeoesf.gz
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\udwryv0sym-{0}-erw9l3u2r3-erw9l3u2r3.gz
@@ -80,6 +84,7 @@ C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\ne
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\vioj6o635e-{0}-muycvpuwrr-muycvpuwrr.gz
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\6uwi4ohvjp-{0}-87fc7y1x7t-87fc7y1x7t.gz
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\w89p7n7vbb-{0}-mlv21k5csn-mlv21k5csn.gz
+C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\ocyj6kguxz-{0}-25bmi9wetb-25bmi9wetb.gz
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\eo785enrre-{0}-vysrcwazqh-vysrcwazqh.gz
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\wpz0wag3v8-{0}-vysrcwazqh-vysrcwazqh.gz
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\staticwebassets.build.json
@@ -93,9 +98,4 @@ C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\ne
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\WebApplication2.pdb
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\WebApplication2.genruntimeconfig.cache
 C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\ref\WebApplication2.dll
-C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\WebApplication2.sourcelink.json
-C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\tgyq2o6mdx-{0}-3r8b2a0bt1-3r8b2a0bt1.gz
-C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\8ugws988hw-{0}-8vp8b37llw-8vp8b37llw.gz
-C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\ocyj6kguxz-{0}-25bmi9wetb-25bmi9wetb.gz
-C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\zmp8x9s54x-{0}-t1xzi29n48-t1xzi29n48.gz
-C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\k5y34cvxed-{0}-neo16kjfl3-neo16kjfl3.gz
+C:\Users\Administrator\source\repos\WebApplication2\WebApplication2\obj\Debug\net10.0\compressed\zmp8x9s54x-{0}-isio3myedi-isio3myedi.gz
