@@ -11,16 +11,16 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Error");
     app.UseHsts();
 }
-
+app.UseHttpsRedirection();
 app.UseStaticFiles();   // MOVE IT HERE
 
 app.UseRouting();
-app.UseHttpsRedirection();
+
 
 
 app.UseAuthorization();
 
-app.MapGet("/", () => Results.Redirect("/auth/Login"));
+app.MapGet("/", () => Results.Redirect("/auth/Printer"));
 
 app.MapRazorPages();
 
