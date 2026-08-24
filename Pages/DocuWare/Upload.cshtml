@@ -1,0 +1,143 @@
+@page
+@model RicohAiDocumentPortal.Pages.DocuWare.UploadModel
+@{
+    ViewData["Title"] = "DocuWare Upload";
+}
+
+<section class="docuware-upload-page">
+    <div class="docuware-hero">
+        <div>
+            <p class="docuware-kicker">DocuWare Integration</p>
+            <h1>Upload Documents to File Cabinets</h1>
+            <p>Connect to DocuWare, select a cabinet, upload a document and review the indexing fields before submission.</p>
+        </div>
+        <div class="docuware-hero-badge">Secure Upload</div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="docuware-alert success">@Model.StatusMessage</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="docuware-alert error">@Model.ErrorMessage</div>
+    }
+
+
+
+    <div class="docuware-step-progress" aria-label="DocuWare upload progress">
+        <div class="docuware-progress-step active">
+            <span>1</span>
+            <strong>Connect</strong>
+        </div>
+        <div class="docuware-progress-line @(Model.Input.IsConnected ? "active" : "")"></div>
+        <div class="docuware-progress-step @(Model.Input.IsConnected ? "active" : "locked")">
+            <span>2</span>
+            <strong>Select file</strong>
+        </div>
+        <div class="docuware-progress-line @(Model.Input.IsConnected ? "active" : "")"></div>
+        <div class="docuware-progress-step @(Model.Input.IsConnected ? "active" : "locked")">
+            <span>3</span>
+            <strong>Index & upload</strong>
+        </div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="docuware-grid">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Input.TempFileToken" />
+        <input type="hidden" asp-for="Input.OriginalFileName" />
+        <input type="hidden" asp-for="Input.ContentType" />
+        <input type="hidden" asp-for="Input.FileSize" />
+        <input type="hidden" asp-for="Input.IsConnected" />
+
+        <article class="docuware-card step-card">
+            <span class="step-number">1</span>
+            <h2>Connect to DocuWare</h2>
+            <div class="form-group">
+                <label asp-for="Input.Url">DocuWare URL</label>
+                <input asp-for="Input.Url" placeholder="https://your-docuware-server/docuware/platform" />
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label asp-for="Input.Username">Username</label>
+                    <input asp-for="Input.Username" autocomplete="username" />
+                </div>
+                <div class="form-group">
+                    <label asp-for="Input.Password">Password</label>
+                    <input asp-for="Input.Password" type="password" autocomplete="current-password" />
+                </div>
+            </div>
+            <button type="submit" asp-page-handler="LoadCabinets" class="btn-primary">Load File Cabinets</button>
+        </article>
+
+        @if (Model.Input.IsConnected)
+        {
+        <article class="docuware-card step-card">
+            <span class="step-number">2</span>
+            <h2>Select Cabinet & File</h2>
+            <div class="form-group">
+                <label asp-for="Input.SelectedFileCabinetId">File Cabinet</label>
+                @if (Model.Input.FileCabinetOptions.Any())
+                {
+                    <select asp-for="Input.SelectedFileCabinetId" asp-items="Model.Input.FileCabinetOptions">
+                        <option value="">Select a file cabinet...</option>
+                    </select>
+                    <small class="helper-text">Cabinets loaded from DocuWare.</small>
+                }
+                else
+                {
+                    <input asp-for="Input.SelectedFileCabinetId" placeholder="Paste the DocuWare File Cabinet ID" />
+                    <small class="helper-text">No organisation field is required. If cabinets do not load, paste the cabinet ID directly.</small>
+                }
+            </div>
+            <div class="form-group">
+                <label for="UploadedFile">Document to upload</label>
+                <input id="UploadedFile" name="UploadedFile" type="file" />
+                @if (!string.IsNullOrWhiteSpace(Model.Input.OriginalFileName))
+                {
+                    <small class="helper-text">Prepared file: @Model.Input.OriginalFileName</small>
+                }
+                else
+                {
+                    <small class="helper-text">Choose the document first so the system can suggest indexing values.</small>
+                }
+            </div>
+            <button type="submit" asp-page-handler="PrepareUpload" class="btn-secondary">Prepare Indexing Fields</button>
+        </article>
+
+        <article class="docuware-card step-card index-card">
+            <span class="step-number">3</span>
+            <h2>Review Indexing Fields</h2>
+            <p class="docuware-muted">Values are suggested from the uploaded document name/content where possible. You can edit any field before upload.</p>
+
+            @if (Model.Input.IndexFields.Any())
+            {
+                <div class="index-field-grid">
+                    @for (var i = 0; i < Model.Input.IndexFields.Count; i++)
+                    {
+                        <div class="form-group index-field">
+                            <label>@Model.Input.IndexFields[i].FieldName</label>
+                            <input type="hidden" asp-for="Input.IndexFields[i].FieldName" />
+                            <input asp-for="Input.IndexFields[i].Value" placeholder="Enter value" />
+                        </div>
+                    }
+                </div>
+                <button type="submit" asp-page-handler="UploadDocument" class="btn-primary upload-final-btn">Upload to DocuWare</button>
+            }
+            else
+            {
+                <div class="empty-index-state">
+                    Load cabinets, select a cabinet and prepare indexing fields to continue.
+                </div>
+            }
+        </article>
+        }
+        else
+        {
+        <article class="docuware-card docuware-locked-card index-card">
+            <h2>Steps 2 and 3 are locked</h2>
+            <p>Connect to DocuWare successfully first. Once the connection is established, the file cabinet, upload and indexing sections will appear here.</p>
+        </article>
+        }
+    </form>
+</section>

@@ -1,0 +1,542 @@
+@page
+@model RicohAiDocumentPortal.Pages.Document.FeedbackResultModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "AI Document Analysis";
+    var result = Model.Result;
+    var extractedFieldsExportText = result == null
+        ? string.Empty
+        : string.Join("\n", (result.ExtractedFields ?? new Dictionary<string, string>()).Select(field => $"{field.Key}: {field.Value}"));
+    var feedbackExportText = result == null
+        ? string.Empty
+        : $"Summary:\n{result.Summary}\n\nDocument Type: {result.DocumentType}\nGrade: {result.Grade}\nConfidence: {result.ConfidenceScore}\n\nExtracted Fields:\n{extractedFieldsExportText}\n\nRed Flags:\n{string.Join("\n", result.RedFlags ?? new List<string>())}\n\nCorrections:\n{string.Join("\n", result.Corrections ?? new List<string>())}";
+    var originalDocumentText = Model.OriginalDocumentText ?? string.Empty;
+
+    <script id="ricoh-feedback-animation-revert-script-20260708c">
+        document.addEventListener('DOMContentLoaded', function () {
+            // Card appear animation restored using inline transitions so older glow animations cannot override it.
+            var appearItems = Array.prototype.slice.call(document.querySelectorAll(
+                '.feedback-container.premium-page .result-header-row, ' +
+                '.feedback-container.premium-page .generation-note, ' +
+                '.feedback-container.premium-page .feedback-result-actions, ' +
+                '.feedback-container.premium-page .summary-card, ' +
+                '.feedback-container.premium-page .top-info-grid, ' +
+                '.feedback-container.premium-page #scoreSection, ' +
+                '.feedback-container.premium-page .feedback-stack-layout .feedback-card, ' +
+                '.feedback-container.premium-page .multi-document-next-card'
+            ));
+
+            appearItems.forEach(function (el, index) {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(18px) scale(.985)';
+                el.style.transition = 'opacity .55s cubic-bezier(.16,1,.3,1), transform .55s cubic-bezier(.16,1,.3,1)';
+                el.style.transitionDelay = Math.min(index * 70, 520) + 'ms';
+            });
+
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                    appearItems.forEach(function (el) {
+                        el.style.opacity = '1';
+                        el.style.transform = 'translateY(0) scale(1)';
+                    });
+                });
+            });
+
+            var scoreSection = document.getElementById('scoreSection');
+            if (!scoreSection || scoreSection.dataset.ricohScoresBound === 'true') return;
+            scoreSection.dataset.ricohScoresBound = 'true';
+
+            var fills = Array.prototype.slice.call(scoreSection.querySelectorAll('.bar .fill, .score-bar .fill'));
+            var numbers = Array.prototype.slice.call(scoreSection.querySelectorAll('.score-number'));
+
+            fills.forEach(function (fill) {
+                var targetWidth = fill.getAttribute('data-width') || fill.style.width || '0%';
+                fill.style.setProperty('--target-width', targetWidth);
+                fill.style.width = '0%';
+            });
+
+            numbers.forEach(function (number) {
+                number.textContent = '0';
+            });
+
+            var animated = false;
+            function animateScores(event) {
+                if (animated) return;
+                // Click alone should not constantly restart the animation. Hover/focus/touch only starts it once.
+                animated = true;
+                scoreSection.classList.add('scores-animated');
+
+                numbers.forEach(function (number) {
+                    var target = parseInt(number.getAttribute('data-target') || '0', 10);
+                    var start = performance.now();
+                    var duration = 850;
+                    function tick(now) {
+                        var progress = Math.min(1, (now - start) / duration);
+                        var eased = 1 - Math.pow(1 - progress, 3);
+                        number.textContent = String(Math.round(target * eased));
+                        if (progress < 1) requestAnimationFrame(tick);
+                        else number.textContent = String(target);
+                    }
+                    requestAnimationFrame(tick);
+                });
+            }
+
+            scoreSection.addEventListener('mouseenter', animateScores, { once: true });
+            scoreSection.addEventListener('focusin', animateScores, { once: true });
+            scoreSection.addEventListener('touchstart', animateScores, { once: true, passive: true });
+        });
+    </script>
+
+}
+
+@if (result == null)
+{
+    <section class="chat-container">
+        <p>No analysis result found. <a asp-page="/Document/Feedback">Go back</a>.</p>
+    </section>
+}
+else
+{
+    <style id="ricoh-feedback-result-animations-20260706l">
+        @@keyframes ricohFeedbackAppearL {
+            from { opacity: 0; transform: translateY(22px) scale(.982); filter: blur(3px); }
+            to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+        }
+        @@keyframes ricohScorePopL {
+            0% { opacity: .35; transform: translateY(5px) scale(.96); filter: blur(2px); }
+            100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+        }
+        .feedback-container.premium-page .result-header-row,
+        .feedback-container.premium-page .generation-note,
+        .feedback-container.premium-page .feedback-result-actions,
+        .feedback-container.premium-page .feedback-card,
+        .feedback-container.premium-page .feedback-grid,
+        .feedback-container.premium-page .multi-document-next-card {
+            opacity: 0;
+            animation: ricohFeedbackAppearL .72s cubic-bezier(.16, 1, .3, 1) forwards !important;
+            will-change: transform, opacity;
+        }
+        .feedback-container.premium-page .result-header-row { animation-delay: .02s !important; }
+        .feedback-container.premium-page .feedback-result-actions { animation-delay: .07s !important; }
+        .feedback-container.premium-page .summary-card { animation-delay: .12s !important; }
+        .feedback-container.premium-page .top-info-grid { animation-delay: .18s !important; }
+        .feedback-container.premium-page #scoreSection { animation-delay: .26s !important; }
+        .feedback-container.premium-page .feedback-stack-layout .feedback-card:nth-child(1) { animation-delay: .34s !important; }
+        .feedback-container.premium-page .feedback-stack-layout .feedback-card:nth-child(2) { animation-delay: .42s !important; }
+        .feedback-container.premium-page .feedback-stack-layout .feedback-card:nth-child(3) { animation-delay: .50s !important; }
+        .feedback-container.premium-page .multi-document-next-card { animation-delay: .58s !important; }
+        @@media (prefers-reduced-motion: reduce) {
+            .feedback-container.premium-page .result-header-row,
+            .feedback-container.premium-page .generation-note,
+            .feedback-container.premium-page .feedback-result-actions,
+            .feedback-container.premium-page .feedback-card,
+            .feedback-container.premium-page .feedback-grid,
+            .feedback-container.premium-page .multi-document-next-card {
+                opacity: 1 !important;
+                animation: none !important;
+                transform: none !important;
+                filter: none !important;
+            }
+        }
+    </style>
+
+
+
+    <style id="ricoh-feedback-animation-revert-20260708c">
+        .feedback-container.premium-page .feedback-card,
+        .feedback-container.premium-page .feedback-grid,
+        .feedback-container.premium-page .result-header-row,
+        .feedback-container.premium-page .generation-note,
+        .feedback-container.premium-page .feedback-result-actions,
+        .feedback-container.premium-page .multi-document-next-card {
+            will-change: opacity, transform !important;
+        }
+
+        .feedback-container.premium-page .bar,
+        .feedback-container.premium-page .score-bar .bar {
+            display: block !important;
+            width: 100% !important;
+            min-height: 12px !important;
+            height: 12px !important;
+            overflow: hidden !important;
+            border-radius: 999px !important;
+            background: rgba(255,255,255,.12) !important;
+        }
+
+        html[data-theme="light"] .feedback-container.premium-page .bar,
+        body[data-theme="light"] .feedback-container.premium-page .bar {
+            background: rgba(87,29,34,.14) !important;
+        }
+
+        .feedback-container.premium-page .bar .fill,
+        .feedback-container.premium-page .score-bar .fill {
+            display: block !important;
+            height: 100% !important;
+            min-height: 12px !important;
+            width: 0% !important;
+            border-radius: 999px !important;
+            transition: width .95s cubic-bezier(.16, 1, .3, 1) !important;
+        }
+
+        .feedback-container.premium-page #scoreSection.scores-animated .bar .fill,
+        .feedback-container.premium-page #scoreSection.scores-animated .score-bar .fill {
+            width: var(--target-width, 0%) !important;
+        }
+    </style>
+    <section class="feedback-container premium-page">
+
+        <div class="result-header-row">
+            <h1 class="page-title">AI Document Analysis</h1>
+            @if (!string.IsNullOrWhiteSpace(result.GeneratedByModel))
+            {
+                <div class="generation-pill">
+                    <span>Attempt @result.AttemptNumber/3</span>
+                    <strong>@result.GeneratedByModel</strong>
+                </div>
+            }
+        </div>
+        @if (!string.IsNullOrWhiteSpace(result.GenerationStatus))
+        {
+            <p class="generation-note">@result.GenerationStatus</p>
+        }
+
+        <div class="feedback-result-actions feedback-download-actions">
+            <button type="button" class="btn-primary" id="continueFeedbackInChatBtn">Continue in Chat</button>
+        </div>
+
+        <div class="feedback-card full-width summary-card">
+            <h2>Summary</h2>
+            <p>@result.Summary</p>
+        </div>
+
+        <div class="feedback-grid top-info-grid">
+            <div class="feedback-card info-card type-card">
+                <h3>Document Type</h3>
+                <p>@result.DocumentType</p>
+            </div>
+
+            <div class="feedback-card info-card grade-card">
+                <h3>Grade</h3>
+                <p class="grade @result.Grade.Replace(" ", "")">@result.Grade</p>
+            </div>
+
+            <div class="feedback-card info-card confidence-card">
+                <h3>Confidence</h3>
+                <p>@result.ConfidenceScore</p>
+            </div>
+        </div>
+
+        <div class="feedback-card full-width score-section" id="scoreSection">
+            <h2>Scores</h2>
+
+            @if (result.Scores != null)
+            {
+                <div class="score-bar">
+                    <div class="score-head">
+                        <span class="score-label">Overall</span>
+                        <span class="score-value"><span class="score-number" data-target="@result.Scores.OverallScore">0</span><span class="score-denominator">/ 10</span></span>
+                    </div>
+                    <div class="bar blue">
+                        <div class="fill" data-width="@(result.Scores.OverallScore * 10)%"></div>
+                    </div>
+                </div>
+
+                <div class="score-bar">
+                    <div class="score-head">
+                        <span class="score-label">Risk</span>
+                        <span class="score-value"><span class="score-number" data-target="@result.Scores.RiskScore">0</span><span class="score-denominator">/ 10</span></span>
+                    </div>
+                    <div class="bar red">
+                        <div class="fill" data-width="@(result.Scores.RiskScore * 10)%"></div>
+                    </div>
+                </div>
+
+                <div class="score-bar">
+                    <div class="score-head">
+                        <span class="score-label">Completeness</span>
+                        <span class="score-value"><span class="score-number" data-target="@result.Scores.CompletenessScore">0</span><span class="score-denominator">/ 10</span></span>
+                    </div>
+                    <div class="bar green">
+                        <div class="fill" data-width="@(result.Scores.CompletenessScore * 10)%"></div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <p>No score data available.</p>
+            }
+        </div>
+
+        <div class="feedback-stack-layout">
+            <div class="feedback-card neutral full-width-card">
+                <h2>Extracted Fields</h2>
+                @if (result.ExtractedFields != null && result.ExtractedFields.Any())
+                {
+                    <ul>
+                        @foreach (var field in result.ExtractedFields)
+                        {
+                            <li><strong>@field.Key:</strong> @field.Value</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p>No extracted fields found.</p>
+                }
+
+                <div class="chat-response-actions extracted-fields-actions">
+                    <button type="button" class="copy-btn" id="copyFeedbackTextBtn">Copy Text</button>
+                    <button type="button" class="copy-btn" id="editFeedbackTextBtn">Edit Text</button>
+                    <select class="chat-download-select" id="feedbackDownloadFormat" aria-label="Download extracted fields format">
+                        <option value="txt">TXT</option>
+                        <option value="json">JSON</option>
+                        <option value="xml">XML</option>
+                        <option value="png">PNG</option>
+                    </select>
+                    <button type="button" class="copy-btn" id="downloadFeedbackTextBtn">Download</button>
+                </div>
+
+                <div class="feedback-edit-card" id="feedbackEditCard" hidden>
+                    <label class="chat-label" for="feedbackEditText">Editable extracted fields</label>
+                    <textarea class="chat-edit-box" id="feedbackEditText" rows="8"></textarea>
+                    <div class="chat-edit-actions">
+                        <button type="button" class="copy-btn" id="saveFeedbackEditBtn">Save Edit</button>
+                        <button type="button" class="copy-btn" id="cancelFeedbackEditBtn">Cancel</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="feedback-card red full-width-card">
+                <h2>Red Flags</h2>
+                @if (result.RedFlags != null && result.RedFlags.Any())
+                {
+                    <ul>
+                        @foreach (var item in result.RedFlags)
+                        {
+                            <li>@item</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p>No red flags found.</p>
+                }
+            </div>
+
+            <div class="feedback-card green full-width-card">
+                <h2>Corrections</h2>
+                @if (result.Corrections != null && result.Corrections.Any())
+                {
+                    <ul>
+                        @foreach (var item in result.Corrections)
+                        {
+                            <li>@item</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p>No corrections found.</p>
+                }
+            </div>
+        </div>
+
+        @if (Model.HasDocumentBatch)
+        {
+            <div class="multi-document-next-card">
+                <div>
+                    <span class="multi-document-kicker">Multi-document feedback</span>
+                    <strong>Completed document @(Model.BatchIndex + 1) of @Model.BatchTotal</strong>
+                    <small>@Model.BatchFileName</small>
+                </div>
+                @if (Model.HasNextBatchDocument)
+                {
+                    <form method="post" asp-page-handler="NextBatch">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="currentIndex" value="@Model.BatchIndex" />
+                        <input type="hidden" name="currentUploadInstanceId" value="@Model.BatchUploadInstanceId" />
+                        <input type="hidden" name="nextIndex" value="@(Model.BatchIndex + 1)" />
+                        <button type="submit" class="btn-primary">Go to document @(Model.BatchIndex + 2) of @Model.BatchTotal</button>
+                    </form>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="FinishBatch">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn-secondary">All documents completed</button>
+                    </form>
+                }
+            </div>
+        }
+    </section>
+
+
+
+    <script id="ricoh-result-card-appear-restore">
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.feedback-container .feedback-card, .feedback-container .multi-document-next-card').forEach(function (card, index) {
+                card.style.animationDelay = (Math.min(index, 8) * 70) + 'ms';
+            });
+        });
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            let feedbackString = @Html.Raw(JsonSerializer.Serialize(extractedFieldsExportText));
+            const fullFeedbackString = @Html.Raw(JsonSerializer.Serialize(feedbackExportText));
+            const sourceDocumentString = @Html.Raw(JsonSerializer.Serialize(originalDocumentText));
+            const continueBtn = document.getElementById('continueFeedbackInChatBtn');
+            const copyFeedbackBtn = document.getElementById('copyFeedbackTextBtn');
+            const editFeedbackBtn = document.getElementById('editFeedbackTextBtn');
+            const downloadFeedbackBtn = document.getElementById('downloadFeedbackTextBtn');
+            const feedbackDownloadFormat = document.getElementById('feedbackDownloadFormat');
+            const feedbackEditCard = document.getElementById('feedbackEditCard');
+            const feedbackEditText = document.getElementById('feedbackEditText');
+            const saveFeedbackEditBtn = document.getElementById('saveFeedbackEditBtn');
+            const cancelFeedbackEditBtn = document.getElementById('cancelFeedbackEditBtn');
+
+            function escapeDownloadXml(value) {
+                return (value || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+            }
+
+            function feedbackFileName(extension) {
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+                return `feedback-analysis-${timestamp}.${extension}`;
+            }
+
+            function downloadBlob(content, mimeType, filename) {
+                const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(url);
+            }
+
+            function downloadFeedbackAsPng(text, filename) {
+                const lines = (text || '').split(/\r?\n/).flatMap(line => {
+                    const chunks = [];
+                    const max = 82;
+                    for (let i = 0; i < Math.max(1, line.length); i += max) chunks.push(line.slice(i, i + max));
+                    return chunks.length ? chunks : [''];
+                });
+                const padding = 28;
+                const lineHeight = 24;
+                const maxLines = Math.min(lines.length, 90);
+                const canvas = document.createElement('canvas');
+                canvas.width = 1120;
+                canvas.height = Math.max(240, padding * 2 + maxLines * lineHeight + 36);
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#1d1d1d';
+                ctx.font = '17px Arial, sans-serif';
+                ctx.fillText('Extracted Fields', padding, padding);
+                ctx.font = '14px Consolas, monospace';
+                lines.slice(0, maxLines).forEach((line, index) => ctx.fillText(line || ' ', padding, padding + 38 + index * lineHeight));
+                if (lines.length > maxLines) ctx.fillText('...download shortened for PNG preview...', padding, padding + 38 + maxLines * lineHeight);
+                canvas.toBlob(blob => { if (blob) downloadBlob(blob, 'image/png', filename); });
+            }
+
+            function downloadFeedbackText(format) {
+                const text = (feedbackString || '').trim();
+                if (!text) { alert('No extracted fields available to download.'); return; }
+                const selected = (format || 'txt').toLowerCase();
+                if (selected === 'json') {
+                    downloadBlob(JSON.stringify({ extractedFields: text, exportedAt: new Date().toISOString() }, null, 2), 'application/json;charset=utf-8', feedbackFileName('json'));
+                    return;
+                }
+                if (selected === 'xml') {
+                    downloadBlob(`<?xml version="1.0" encoding="UTF-8"?>\n<feedbackAnalysis>\n  <feedbackText>${escapeDownloadXml(text)}</feedbackText>\n  <exportedAt>${new Date().toISOString()}</exportedAt>\n</feedbackAnalysis>`, 'application/xml;charset=utf-8', feedbackFileName('xml'));
+                    return;
+                }
+                if (selected === 'png') { downloadFeedbackAsPng(text, feedbackFileName('png')); return; }
+                downloadBlob(text, 'text/plain;charset=utf-8', feedbackFileName('txt'));
+            }
+
+            copyFeedbackBtn?.addEventListener('click', async function () {
+                try {
+                    await navigator.clipboard.writeText(feedbackString || '');
+                    const original = copyFeedbackBtn.textContent;
+                    copyFeedbackBtn.textContent = 'Copied!';
+                    setTimeout(() => copyFeedbackBtn.textContent = original, 1400);
+                } catch { alert('Copy failed. Please select and copy the text manually.'); }
+            });
+            editFeedbackBtn?.addEventListener('click', function () {
+                if (!feedbackEditCard || !feedbackEditText) return;
+                feedbackEditText.value = feedbackString || '';
+                feedbackEditCard.hidden = false;
+                feedbackEditText.focus();
+            });
+            saveFeedbackEditBtn?.addEventListener('click', function () {
+                feedbackString = feedbackEditText?.value || feedbackString;
+                if (feedbackEditCard) feedbackEditCard.hidden = true;
+            });
+            cancelFeedbackEditBtn?.addEventListener('click', function () {
+                if (feedbackEditCard) feedbackEditCard.hidden = true;
+            });
+            downloadFeedbackBtn?.addEventListener('click', () => downloadFeedbackText(feedbackDownloadFormat?.value || 'txt'));
+
+            continueBtn?.addEventListener('click', function () {
+                const payload = {
+                    text: sourceDocumentString || fullFeedbackString,
+                    fileName: sourceDocumentString ? 'Original document from feedback' : 'AI feedback result',
+                    fileType: sourceDocumentString ? 'DOCUMENT' : 'FEEDBACK',
+                    source: sourceDocumentString ? 'feedback-source-document' : 'feedback-result',
+                    target: 'chat',
+                    savedAt: Date.now()
+                };
+                try {
+                    localStorage.setItem('ricoh-current-document', JSON.stringify(payload));
+                    sessionStorage.setItem('ricoh-current-document', JSON.stringify(payload));
+                } catch { }
+                window.location.href = '/Document/Chat?fromFeedback=1';
+            });
+            const scoreSection = document.getElementById('scoreSection');
+            if (!scoreSection) return;
+
+            const numbers = scoreSection.querySelectorAll('.score-number');
+            const fills = scoreSection.querySelectorAll('.fill');
+            let hasAnimated = false;
+
+            fills.forEach(fill => {
+                fill.style.width = '0%';
+            });
+
+            function animateScores() {
+                if (hasAnimated) return;
+                hasAnimated = true;
+
+                fills.forEach(fill => {
+                    const targetWidth = fill.getAttribute('data-width') || '0%';
+                    requestAnimationFrame(() => {
+                        fill.style.width = targetWidth;
+                    });
+                });
+
+                numbers.forEach(number => {
+                    const target = parseInt(number.getAttribute('data-target') || '0', 10);
+                    let current = 0;
+                    const duration = 700;
+                    const stepTime = Math.max(35, Math.floor(duration / Math.max(target, 1)));
+
+                    const timer = setInterval(() => {
+                        current += 1;
+                        if (current >= target) {
+                            current = target;
+                            clearInterval(timer);
+                        }
+                        number.textContent = current.toString();
+                    }, stepTime);
+                });
+            }
+
+            scoreSection.addEventListener('mouseenter', animateScores, { once: true });
+            scoreSection.addEventListener('focusin', animateScores, { once: true });
+            scoreSection.addEventListener('touchstart', animateScores, { once: true, passive: true });
+        });
+    </script>
+}

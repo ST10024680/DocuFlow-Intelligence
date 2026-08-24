@@ -1,0 +1,472 @@
+@page
+@model RicohAiDocumentPortal.Pages.Document.FeedbackModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Analyze Document";
+    var feedbackHistoryJson = JsonSerializer.Serialize(Model.RecentFeedbackHistory.Select(Model.BuildFeedbackClientModel));
+}
+
+<div class="history-workspace">
+    <button type="button" class="history-burger" id="feedbackHistoryToggle" aria-label="Open feedback history" aria-expanded="false">☰</button>
+
+    <aside class="history-drawer" id="feedbackHistoryDrawer" aria-label="Feedback history">
+        <div class="history-drawer-header">
+            <div>
+                <h2>Feedback History</h2>
+                <p>Open a previous AI feedback result.</p>
+            </div>
+            <button type="button" class="history-drawer-close" id="feedbackHistoryClose" aria-label="Close feedback history">×</button>
+        </div>
+
+        @if (Model.RecentFeedbackHistory.Any())
+        {
+            <div class="history-drawer-list">
+                @foreach (var item in Model.RecentFeedbackHistory)
+                {
+                    <div class="history-drawer-row">
+                        <button type="button" class="history-drawer-item" data-history-id="@item.Id">
+                            <span class="history-drawer-title">@Model.GetFeedbackTitle(item)</span>
+                            <span class="history-drawer-date">@Model.GetFeedbackDate(item)</span>
+                            <span class="history-drawer-preview">@Model.GetFeedbackPreview(item)</span>
+                        </button>
+                        <button type="button" class="history-delete-small" data-delete-feedback-id="@item.Id" title="Remove from my history" aria-label="Remove feedback history">×</button>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="history-drawer-empty">No feedback history yet.</p>
+        }
+    </aside>
+
+    <section class="chat-container premium-page history-main-content">
+        <h1 class="page-title">Analyze Document Text</h1>
+        <p class="chat-subtitle">
+            Paste the extracted document text below to generate AI feedback, document scoring, red flags, and improvement suggestions.
+        </p>
+
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="chat-alert">
+                @TempData["ErrorMessage"]
+            </div>
+        }
+
+        <div class="history-viewer-card" id="feedbackHistoryViewer" hidden>
+            <div class="history-viewer-header">
+                <div>
+                    <h2 id="feedbackHistoryTitle">Saved feedback</h2>
+                    <p id="feedbackHistoryDate">Date unavailable</p>
+                </div>
+                <button type="button" class="history-viewer-close" id="feedbackViewerClose">Close</button>
+            </div>
+            <div class="history-score-grid">
+                <span>Overall: <strong id="feedbackHistoryOverall">—</strong></span>
+                <span>Risk: <strong id="feedbackHistoryRisk">—</strong></span>
+                <span>Completeness: <strong id="feedbackHistoryCompleteness">—</strong></span>
+                <span>Confidence: <strong id="feedbackHistoryConfidence">—</strong></span>
+            </div>
+            <div class="chat-response-actions feedback-history-actions">
+                <button type="button" class="copy-btn" id="editFeedbackHistoryBtn">Edit Text</button>
+                <select class="chat-download-select" id="feedbackHistoryDownloadFormat" aria-label="Download feedback history format">
+                    <option value="txt">TXT</option>
+                    <option value="json">JSON</option>
+                    <option value="xml">XML</option>
+                    <option value="png">PNG</option>
+                </select>
+                <button type="button" class="copy-btn" id="downloadFeedbackHistoryBtn">Download</button>
+            </div>
+            <div class="history-viewer-body" id="feedbackHistoryBody"></div>
+        </div>
+
+        <div class="chat-card">
+            @if (Model.HasDocumentBatch)
+            {
+                <div class="multi-document-banner">
+                    <div>
+                        <span class="multi-document-kicker">Multi-document feedback</span>
+                        <strong>Document @(Model.BatchIndex + 1) of @Model.BatchTotal</strong>
+                        <small>@Model.BatchFileName</small>
+                    </div>
+                    <span class="multi-document-pill">Queued from dashboard</span>
+                </div>
+            }
+            <form method="post" class="chat-form" id="feedbackForm" autocomplete="off">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="CurrentBatchIndex" value="@Model.BatchIndex" autocomplete="off" data-server-batch-index="@Model.BatchIndex" />
+                <input type="hidden" asp-for="CurrentBatchUploadInstanceId" value="@Model.CurrentBatchUploadInstanceId" autocomplete="off" data-server-upload-id="@Model.CurrentBatchUploadInstanceId" />
+                <div class="form-group">
+                    <label asp-for="Input.FileName" class="chat-label">File Name</label>
+                    <input asp-for="Input.FileName" class="chat-input" placeholder="e.g. invoice.pdf" />
+                </div>
+
+                <div class="form-group">
+                    <div class="document-text-header">
+                        <label asp-for="Input.DocumentText" class="chat-label">Document Text</label>
+                        <button type="button" class="btn-secondary follow-new-document-btn" id="clearFeedbackDocumentBtn">Follow new document</button>
+                    </div>
+                    <textarea asp-for="Input.DocumentText"
+                              class="chat-textarea"
+                              rows="14"
+                              placeholder="Paste extracted document text here..."></textarea>
+                </div>
+
+                <button type="submit" class="btn-primary" id="feedbackSubmitBtn">Analyze with AI</button>
+            </form>
+        </div>
+    </section>
+</div>
+
+<div id="feedbackLoadingOverlay" class="loading-overlay hidden">
+    <div class="loading-card" data-models='@System.Text.Json.JsonSerializer.Serialize(Model.LoadingModels)'>
+        <img src="/images/ricoh-logo.png" alt="Ricoh AI Document Portal" class="loading-app-icon" />
+        <div class="loading-title">@Model.ActiveAiModelLabel is analyzing your document...</div>
+        <div class="loading-subtitle">The selected AI model is reviewing the content and generating feedback.</div>
+
+        <div class="skeleton-block skeleton-title"></div>
+        <div class="skeleton-block skeleton-line"></div>
+        <div class="skeleton-block skeleton-line short"></div>
+
+        <div class="skeleton-grid">
+            <div class="skeleton-panel"></div>
+            <div class="skeleton-panel"></div>
+            <div class="skeleton-panel"></div>
+        </div>
+
+        <div class="loading-attempt" id="feedbackLoadingAttempt">Using @Model.ActiveAiModelLabel</div>
+        <div class="loading-model-note" id="feedbackLoadingModelNote">Selected from your Profile AI model setting.</div>
+
+        <div class="loading-dots">
+            <span></span><span></span><span></span>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const feedbackForm = document.getElementById("feedbackForm");
+        const feedbackOverlay = document.getElementById("feedbackLoadingOverlay");
+        const feedbackButton = document.getElementById("feedbackSubmitBtn");
+        const attemptText = document.getElementById("feedbackLoadingAttempt");
+        const modelNote = document.getElementById("feedbackLoadingModelNote");
+        const models = feedbackOverlay ? JSON.parse(feedbackOverlay.querySelector(".loading-card")?.dataset.models || "[]") : [];
+        let feedbackAttemptTimer;
+
+        const historyItems = @Html.Raw(feedbackHistoryJson);
+        const historyDrawer = document.getElementById("feedbackHistoryDrawer");
+        const historyToggle = document.getElementById("feedbackHistoryToggle");
+        const historyClose = document.getElementById("feedbackHistoryClose");
+        const viewer = document.getElementById("feedbackHistoryViewer");
+        const viewerClose = document.getElementById("feedbackViewerClose");
+        const documentTextArea = document.querySelector("textarea[name='Input.DocumentText']");
+        const fileNameInput = document.querySelector("input[name='Input.FileName']");
+        const clearFeedbackDocumentBtn = document.getElementById("clearFeedbackDocumentBtn");
+        const serverHasDocumentBatch = @(Model.HasDocumentBatch ? "true" : "false");
+        const serverBatchDocumentText = @Html.Raw(JsonSerializer.Serialize(Model.Input.DocumentText ?? string.Empty));
+        const serverBatchFileName = @Html.Raw(JsonSerializer.Serialize(Model.Input.FileName ?? string.Empty));
+        const serverBatchIndex = @Model.BatchIndex;
+        const serverBatchUploadInstanceId = @Html.Raw(JsonSerializer.Serialize(Model.CurrentBatchUploadInstanceId ?? string.Empty));
+
+        function readIncomingDocumentPayload() {
+            const statePayload = (window.location && window.location.state && window.location.state.ricohDocument) || (history.state && history.state.ricohDocument) || null;
+            if (statePayload && statePayload.text) return statePayload;
+            try {
+                const localPayload = localStorage.getItem("ricoh-current-document") || sessionStorage.getItem("ricoh-current-document");
+                return localPayload ? JSON.parse(localPayload) : null;
+            } catch { return null; }
+        }
+
+        function clearIncomingDocumentPayload() {
+            try {
+                localStorage.removeItem("ricoh-current-document");
+                sessionStorage.removeItem("ricoh-current-document");
+                if (history.replaceState) history.replaceState(Object.assign({}, history.state || {}, { ricohDocument: null }), document.title, window.location.href);
+            } catch { }
+        }
+
+        function applyIncomingDocumentPayload() {
+            // When the server has a multi-document batch, session state is the source of truth.
+            // Do not let an older localStorage payload overwrite Document 2/3 with Document 1/3.
+            if (serverHasDocumentBatch) {
+                // In multi-document mode, the server-side queue is the source of truth.
+                // Force the textarea/file name/hidden index back to the current queued document
+                // so browser restore/localStorage cannot reload document 1 or repeat document 2.
+                clearIncomingDocumentPayload();
+                try {
+                    localStorage.removeItem("ricoh-document-batch");
+                    sessionStorage.removeItem("ricoh-document-batch");
+                } catch { }
+                if (documentTextArea) documentTextArea.value = serverBatchDocumentText || "";
+                if (fileNameInput) fileNameInput.value = serverBatchFileName || "";
+                const indexInput = document.querySelector("input[name='CurrentBatchIndex']");
+                const uploadIdInput = document.querySelector("input[name='CurrentBatchUploadInstanceId']");
+                if (indexInput) indexInput.value = String(serverBatchIndex || 0);
+                if (uploadIdInput) uploadIdInput.value = serverBatchUploadInstanceId || "";
+                return;
+            }
+
+            const payload = readIncomingDocumentPayload();
+            if (!payload || payload.target === "chat" || !payload.text) return;
+
+            const uniqueKey = `${payload.source || "document"}:${payload.fileName || "file"}:${payload.savedAt || "0"}`;
+            const previousKey = sessionStorage.getItem("ricoh-feedback-loaded-document-key");
+            const incomingIsNew = uniqueKey !== previousKey;
+
+            if (documentTextArea && incomingIsNew) {
+                // Prefill detection: clear old text before filling a new selected/uploaded document.
+                documentTextArea.value = "";
+                documentTextArea.value = payload.text;
+                sessionStorage.setItem("ricoh-feedback-loaded-document-key", uniqueKey);
+            }
+            if (fileNameInput && payload.fileName) fileNameInput.value = payload.fileName;
+            clearIncomingDocumentPayload();
+        }
+
+        clearFeedbackDocumentBtn?.addEventListener("click", function () {
+            if (documentTextArea) documentTextArea.value = "";
+            if (fileNameInput) fileNameInput.value = "";
+            sessionStorage.removeItem("ricoh-feedback-loaded-document-key");
+            clearIncomingDocumentPayload();
+        });
+
+        applyIncomingDocumentPayload();
+
+        function toggleHistory(open) {
+            if (!historyDrawer || !historyToggle) return;
+            historyDrawer.classList.toggle("open", open);
+            historyToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+
+        function escapeHtml(value) {
+            return (value || "").replace(/[&<>'"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[c]));
+        }
+
+        function showPageToast(message, isError) {
+            if (!message) return;
+            let toast = document.getElementById("feedbackPageToast");
+            if (!toast) {
+                toast = document.createElement("div");
+                toast.id = "feedbackPageToast";
+                toast.className = "app-toast";
+                toast.setAttribute("role", "status");
+                toast.setAttribute("aria-live", "polite");
+                toast.innerHTML = '<span class="app-toast-icon">✓</span><span class="app-toast-text"></span>';
+                document.body.appendChild(toast);
+            }
+            toast.className = "app-toast " + (isError ? "app-toast-error" : "app-toast-success");
+            const icon = toast.querySelector(".app-toast-icon");
+            const text = toast.querySelector(".app-toast-text");
+            if (icon) icon.textContent = isError ? "!" : "✓";
+            if (text) text.textContent = message;
+            toast.classList.add("show");
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => toast.classList.remove("show"), 2600);
+        }
+
+
+        function escapeFeedbackDownloadXml(value) {
+            return (value || "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+        }
+
+        function feedbackHistoryFileName(extension) {
+            const timestamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+            return `feedback-history-${timestamp}.${extension}`;
+        }
+
+        function downloadFeedbackBlob(content, mimeType, filename) {
+            const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function downloadFeedbackHistoryPng(text, filename) {
+            const lines = (text || "").split(/\r?\n/).flatMap(line => {
+                const chunks = [];
+                const max = 82;
+                for (let i = 0; i < Math.max(1, line.length); i += max) chunks.push(line.slice(i, i + max));
+                return chunks.length ? chunks : [""];
+            });
+            const padding = 28;
+            const lineHeight = 24;
+            const maxLines = Math.min(lines.length, 90);
+            const canvas = document.createElement("canvas");
+            canvas.width = 1120;
+            canvas.height = Math.max(240, padding * 2 + maxLines * lineHeight + 36);
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#1d1d1d";
+            ctx.font = "17px Arial, sans-serif";
+            ctx.fillText("AI Feedback History", padding, padding);
+            ctx.font = "14px Consolas, monospace";
+            lines.slice(0, maxLines).forEach((line, index) => ctx.fillText(line || " ", padding, padding + 38 + index * lineHeight));
+            if (lines.length > maxLines) ctx.fillText("...download shortened for PNG preview...", padding, padding + 38 + maxLines * lineHeight);
+            canvas.toBlob(blob => { if (blob) downloadFeedbackBlob(blob, "image/png", filename); });
+        }
+
+        function downloadFeedbackHistoryText(format) {
+            const body = document.getElementById("feedbackHistoryBody");
+            const textValue = (body?.dataset.editedText || body?.dataset.originalText || body?.innerText || "").trim();
+            if (!textValue) { alert("No feedback text available to download."); return; }
+            const selected = (format || "txt").toLowerCase();
+            if (selected === "json") {
+                downloadFeedbackBlob(JSON.stringify({ feedbackText: textValue, exportedAt: new Date().toISOString() }, null, 2), "application/json;charset=utf-8", feedbackHistoryFileName("json"));
+                return;
+            }
+            if (selected === "xml") {
+                downloadFeedbackBlob(`<?xml version="1.0" encoding="UTF-8"?>\n<feedbackHistory>\n  <feedbackText>${escapeFeedbackDownloadXml(textValue)}</feedbackText>\n  <exportedAt>${new Date().toISOString()}</exportedAt>\n</feedbackHistory>`, "application/xml;charset=utf-8", feedbackHistoryFileName("xml"));
+                return;
+            }
+            if (selected === "png") { downloadFeedbackHistoryPng(textValue, feedbackHistoryFileName("png")); return; }
+            downloadFeedbackBlob(textValue, "text/plain;charset=utf-8", feedbackHistoryFileName("txt"));
+        }
+
+        function editFeedbackHistoryText() {
+            const body = document.getElementById("feedbackHistoryBody");
+            if (!body || body.querySelector(".chat-edit-box")) return;
+            const currentText = (body.dataset.editedText || body.dataset.originalText || body.innerText || "").trim();
+            const editor = document.createElement("textarea");
+            editor.className = "chat-edit-box";
+            editor.value = currentText;
+            editor.rows = Math.min(16, Math.max(7, currentText.split(/\r?\n/).length + 2));
+            const controls = document.createElement("div");
+            controls.className = "chat-edit-actions";
+            controls.innerHTML = '<button type="button" class="copy-btn chat-edit-save">Save Edit</button><button type="button" class="copy-btn chat-edit-cancel">Cancel</button>';
+            const originalHtml = body.innerHTML;
+            body.innerHTML = "";
+            body.appendChild(editor);
+            body.appendChild(controls);
+            editor.focus();
+            controls.querySelector(".chat-edit-save")?.addEventListener("click", () => {
+                const updated = editor.value.trim();
+                body.dataset.editedText = updated;
+                body.innerHTML = `<p>${escapeHtml(updated).replace(/\n/g, "<br>")}</p>`;
+            });
+            controls.querySelector(".chat-edit-cancel")?.addEventListener("click", () => { body.innerHTML = originalHtml; });
+        }
+
+        function showFeedbackHistory(item) {
+            if (!item || !viewer) return;
+            document.getElementById("feedbackHistoryTitle").textContent = item.title || "Saved feedback";
+            document.getElementById("feedbackHistoryDate").textContent = item.date || "Date unavailable";
+            document.getElementById("feedbackHistoryOverall").textContent = item.overall || "—";
+            document.getElementById("feedbackHistoryRisk").textContent = item.risk || "—";
+            document.getElementById("feedbackHistoryCompleteness").textContent = item.completeness || "—";
+            document.getElementById("feedbackHistoryConfidence").textContent = item.confidence || "—";
+
+            const bodyParts = [];
+            if (item.response) bodyParts.push(`<h3>Feedback Response</h3><p>${escapeHtml(item.response).replace(/\n/g, "<br>")}</p>`);
+            if (item.corrections) bodyParts.push(`<h3>Corrections</h3><p>${escapeHtml(item.corrections).replace(/\n/g, "<br>")}</p>`);
+            if (!bodyParts.length) bodyParts.push("<p>No feedback response saved for this item.</p>");
+            const feedbackBody = document.getElementById("feedbackHistoryBody");
+            const plainText = [item.response || "", item.corrections ? `Corrections:\n${item.corrections}` : ""].filter(Boolean).join("\n\n");
+            feedbackBody.dataset.originalText = plainText;
+            feedbackBody.dataset.editedText = "";
+            feedbackBody.innerHTML = bodyParts.join("");
+            viewer.hidden = false;
+            viewer.scrollIntoView({ behavior: "smooth", block: "start" });
+            toggleHistory(false);
+        }
+
+        document.querySelectorAll(".history-drawer-item[data-history-id]").forEach(button => {
+            button.addEventListener("click", () => {
+                const item = historyItems.find(x => x.id === button.dataset.historyId);
+                showFeedbackHistory(item);
+            });
+        });
+
+        async function hideFeedbackHistory(id, button) {
+            if (!id) return;
+            const confirmed = await window.ricohConfirm("Remove this feedback result from your history view? It will remain available to administrators in the database.", "Remove feedback history?");
+            if (!confirmed) return;
+            const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || "";
+            const formData = new FormData();
+            formData.append("id", id);
+            formData.append("__RequestVerificationToken", token);
+            try {
+                const response = await fetch("/Document/Feedback?handler=HideFeedbackHistory", { method: "POST", body: formData });
+                const result = await response.json().catch(() => ({ success: response.ok }));
+                if (result.success) {
+                    button.closest(".history-drawer-row")?.remove();
+                    const index = historyItems.findIndex(x => x.id === id);
+                    if (index >= 0) historyItems.splice(index, 1);
+                    showPageToast(result.message || "Feedback history removed from your view.", false);
+                } else {
+                    showPageToast(result.message || "Could not remove this feedback history.", true);
+                }
+            } catch (error) {
+                console.error("Failed to hide feedback history:", error);
+                showPageToast("Could not remove this feedback history right now.", true);
+            }
+        }
+
+        document.querySelectorAll("[data-delete-feedback-id]").forEach(button => {
+            button.addEventListener("click", (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                hideFeedbackHistory(button.dataset.deleteFeedbackId, button);
+            });
+        });
+
+        historyToggle?.addEventListener("click", () => toggleHistory(!historyDrawer?.classList.contains("open")));
+        historyClose?.addEventListener("click", () => toggleHistory(false));
+        viewerClose?.addEventListener("click", () => { if (viewer) viewer.hidden = true; });
+        document.getElementById("editFeedbackHistoryBtn")?.addEventListener("click", editFeedbackHistoryText);
+        document.getElementById("downloadFeedbackHistoryBtn")?.addEventListener("click", function () {
+            downloadFeedbackHistoryText(document.getElementById("feedbackHistoryDownloadFormat")?.value || "txt");
+        });
+
+        function startAttemptSequence() {
+            if (!attemptText || !modelNote || !models.length) return;
+            const attemptNotes = models.length === 1
+                ? ["Selected from your Profile AI model setting."]
+                : [
+                    "Starting with the selected primary model.",
+                    "Re-attempting with the first Gemini fallback model.",
+                    "Re-attempting with the second Gemini fallback model."
+                ];
+            let index = 0;
+
+            const renderAttempt = () => {
+                const modelName = models[index] || "AI model";
+                attemptText.textContent = models.length === 1 ? `Using ${modelName}` : `Attempt ${index + 1} of ${Math.min(models.length, 3)} · ${modelName}`;
+                modelNote.textContent = attemptNotes[index] || "Trying another available model.";
+            };
+
+            renderAttempt();
+            feedbackAttemptTimer = window.setInterval(() => {
+                if (index >= Math.min(models.length, 3) - 1) return;
+                index += 1;
+                renderAttempt();
+            }, 2800);
+        }
+
+        if (feedbackForm) {
+            feedbackForm.addEventListener("submit", function () {
+                if (serverHasDocumentBatch) {
+                    const indexInput = document.querySelector("input[name='CurrentBatchIndex']");
+                    const uploadIdInput = document.querySelector("input[name='CurrentBatchUploadInstanceId']");
+                    if (indexInput) indexInput.value = String(serverBatchIndex || 0);
+                    if (uploadIdInput) uploadIdInput.value = serverBatchUploadInstanceId || "";
+                    if (documentTextArea) documentTextArea.value = serverBatchDocumentText || "";
+                    if (fileNameInput) fileNameInput.value = serverBatchFileName || "";
+                }
+                if (feedbackOverlay) {
+                    feedbackOverlay.classList.remove("hidden");
+                    startAttemptSequence();
+                }
+                if (feedbackButton) {
+                    feedbackButton.disabled = true;
+                    feedbackButton.innerText = "Analyzing...";
+                }
+            });
+        }
+    });
+</script>

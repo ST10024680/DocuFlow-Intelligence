@@ -1,0 +1,677 @@
+@page "/AdminHomePage"
+@model RicohAiDocumentPortal.Pages.Admin.AdminHomePageModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Admin Dashboard";
+
+    var maxUsers = Model.SupabaseUsers.Take(50).ToList();
+    var topUsage = Model.SupabaseUsers.OrderByDescending(u => u.AiRequests).ThenByDescending(u => u.UploadedDocuments).Take(8).ToList();
+    var hiddenDocuments = Model.Documents.Count(d => d.IsHiddenFromUser);
+    var hiddenChats = Model.ChatHistory.Count(c => c.IsHiddenFromUser);
+    var hiddenFeedback = Model.FeedbackHistory.Count(f => f.IsHiddenFromUser);
+    var hiddenTotal = hiddenDocuments + hiddenChats + hiddenFeedback;
+    var reviewDocuments = Model.Documents.Count(d => d.IsHiddenFromUser && !d.AdminReviewed);
+    var reviewChats = Model.ChatHistory.Count(c => c.IsHiddenFromUser && !c.AdminReviewed);
+    var reviewFeedback = Model.FeedbackHistory.Count(f => f.IsHiddenFromUser && !f.AdminReviewed);
+    var reviewTotal = reviewDocuments + reviewChats + reviewFeedback;
+    var aiChartTotal = Math.Max(Model.Stats.AiRequests, 1);
+    var chatChartDegrees = Math.Round(Model.Stats.ChatUsage * 360.0 / aiChartTotal, 2);
+    var hiddenMax = Math.Max(1, Math.Max(hiddenDocuments, Math.Max(hiddenChats, hiddenFeedback)));
+    var inactiveUsers = Model.SupabaseUsers.Count(u => u.UploadedDocuments == 0 && u.AiRequests == 0);
+    var firebaseHealthy = Model.FirebaseStatus.Contains("successfully", StringComparison.OrdinalIgnoreCase) || Model.FirebaseStatus.Contains("connected", StringComparison.OrdinalIgnoreCase);
+    var supabaseHealthy = string.IsNullOrWhiteSpace(Model.ErrorMessage);
+    var actionRequired = reviewTotal;
+    var latestActivity = Model.SupabaseUsers.Select(u => u.LastActivityAt).DefaultIfEmpty(DateTime.MinValue).Max();
+    var auditEvents = Model.Documents.Take(8).Select(d => new { Kind = "Document Upload", Type = "document", Id = d.Id, Email = d.Email, Detail = d.IsHiddenFromUser ? "Hidden by user" : "Document processed", When = d.CreatedAt, Tone = "doc" })
+        .Concat(Model.ChatHistory.Take(8).Select(c => new { Kind = "Chat Request", Type = "chat", Id = c.Id, Email = c.Email, Detail = c.IsHiddenFromUser ? "Hidden by user" : "Chat response generated", When = c.CreatedAt, Tone = "chat" }))
+        .Concat(Model.FeedbackHistory.Take(8).Select(f => new { Kind = "Feedback Generated", Type = "feedback", Id = f.Id, Email = f.Email, Detail = $"Grade: {f.Grade ?? "N/A"}", When = f.CreatedAt, Tone = "feedback" }))
+        .OrderByDescending(a => a.When)
+        .Take(12)
+        .ToList();
+}
+<!DOCTYPE html>
+<html lang="en" data-admin-theme="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin Dashboard | Ricoh AI Document Portal</title>
+    <link rel="icon" type="image/png" href="/images/ricoh-logo.png" />
+</head>
+<body>
+<form method="post" id="adminAntiForgeryForm">@Html.AntiForgeryToken()</form>
+
+<main class="admin-shell">
+    <aside class="admin-sidebar">
+        <div class="admin-brand">
+            <span class="brand-dot"></span>
+            <div>
+                <strong>Ricoh AI</strong>
+                <small>Admin Control</small>
+            </div>
+        </div>
+        <nav class="admin-nav">
+            <a href="#overview">Overview</a>
+            <a href="#users">Supabase Users</a>
+            <a href="#firebase">Firebase Users</a>
+            <a href="#activity">Activity</a>
+            <a href="#audit">Audit Trail</a>
+        </nav>
+        <button type="button" class="admin-sidebar-card action-required-jump" data-scroll-action>
+            <small>Action required</small>
+            <strong>@actionRequired</strong>
+            <span>User-hidden records needing admin review</span>
+        </button>
+    </aside>
+
+    <section class="admin-main">
+        <header class="admin-topbar">
+            <div>
+                <p class="admin-kicker">Command Centre</p>
+                <h1>Admin Dashboard</h1>
+                <span>Monitor Supabase, Firebase and AI activity from one control area.</span>
+            </div>
+            <div class="admin-top-actions">
+                <div class="admin-command">
+                    <span class="admin-search-icon">🔎</span>
+                    <input id="globalAdminSearch" type="search" placeholder="Search users, documents and activity..." autocomplete="off" value="" />
+                </div>
+                <button type="button" class="admin-ghost-btn" id="themeToggleBtn">🌙 Dark</button>
+                <a href="/Home" class="admin-ghost-btn">Portal</a>
+                <a href="/Account/Logout" class="admin-primary-btn">Logout</a>
+            </div>
+        </header>
+
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+        {
+            <div class="admin-alert error">@Model.ErrorMessage</div>
+        }
+
+        <section id="overview" class="admin-section">
+            <div class="admin-health-grid">
+                <article class="health-card @(supabaseHealthy ? "healthy" : "danger")">
+                    <span class="health-light"></span>
+                    <small>Supabase</small>
+                    <strong>@(supabaseHealthy ? "Online" : "Needs attention")</strong>
+                    <p>@(supabaseHealthy ? "Data loaded successfully." : "Some Supabase records could not load.")</p>
+                </article>
+                <article class="health-card @(firebaseHealthy ? "healthy" : "warning")">
+                    <span class="health-light"></span>
+                    <small>Firebase</small>
+                    <strong>@(firebaseHealthy ? "Connected" : "Review setup")</strong>
+                    <p>@Model.FirebaseStatus</p>
+                </article>
+                <article class="health-card">
+                    <span class="health-light neutral"></span>
+                    <small>Latest activity</small>
+                    <strong>@(latestActivity == DateTime.MinValue ? "No activity" : latestActivity.ToString("dd MMM, HH:mm"))</strong>
+                    <p>Most recent user-side event.</p>
+                </article>
+                <article class="health-card warning">
+                    <span class="health-light"></span>
+                    <small>Hidden records</small>
+                    <strong>@hiddenTotal</strong>
+                    <p>User-hidden records still visible to admin.</p>
+                </article>
+                <button type="button" class="health-card warning action-required-card" data-scroll-action>
+                    <span class="health-light"></span>
+                    <small>Action required</small>
+                    <strong>@actionRequired</strong>
+                    <p>Unreviewed user-hidden records. Click to review.</p>
+                </button>
+            </div>
+
+            <div class="admin-stats-grid">
+                <article class="admin-stat-card"><span>Registered Users</span><strong>@Model.Stats.RegisteredUsers</strong><small>Supabase users table</small></article>
+                <article class="admin-stat-card"><span>Recently Active</span><strong>@Model.Stats.RecentlyActiveUsers</strong><small>Last 7 days</small></article>
+                <article class="admin-stat-card"><span>Uploaded Documents</span><strong>@Model.Stats.UploadedDocuments</strong><small>All document types</small></article>
+                <article class="admin-stat-card"><span>Total AI Requests</span><strong>@Model.Stats.AiRequests</strong><small>Chat + feedback</small></article>
+                <article class="admin-stat-card"><span>Chat Usage</span><strong>@Model.Stats.ChatUsage</strong><small>history_of_chat rows</small></article>
+                <article class="admin-stat-card"><span>Feedback Generated</span><strong>@Model.Stats.FeedbackGenerated</strong><small>chat_feedback_history rows</small></article>
+            </div>
+
+            <div class="admin-action-grid">
+                <article class="action-card">
+                    <b>Review inactive users</b>
+                    <span>@inactiveUsers users have no document or AI activity yet.</span>
+                </article>
+                <article class="action-card">
+                    <b>Monitor hidden records</b>
+                    <span>@hiddenDocuments documents, @hiddenChats chats and @hiddenFeedback feedback records are hidden from users. @reviewTotal still need review.</span>
+                </article>
+                <article class="action-card">
+                    <b>Firebase status</b>
+                    <span>@(firebaseHealthy ? "Firebase Authentication data is reachable." : "Check service account path, permissions or Firebase Authentication setup.")</span>
+                </article>
+            </div>
+        </section>
+
+        <section id="activity" class="admin-grid-two admin-section">
+            <div class="admin-panel chart-slider-panel">
+                <div class="admin-panel-header chart-slider-header">
+                    <div>
+                        <h2 id="adminChartTitle">Usage Activity</h2>
+                        <p id="adminChartSubtitle">Documents, chat requests and feedback activity over the last 7 days.</p>
+                    </div>
+                    <div class="chart-slider-controls" aria-label="Chart navigation">
+                        <button type="button" class="admin-small-btn" id="chartPrevBtn" aria-label="Previous chart">‹</button>
+                        <span id="chartSlideCounter">1 / 4</span>
+                        <button type="button" class="admin-small-btn" id="chartNextBtn" aria-label="Next chart">›</button>
+                    </div>
+                </div>
+
+                <div class="chart-slider" id="adminChartSlider">
+                    <div class="chart-slide active" data-title="Usage Activity" data-subtitle="Documents, chat requests and feedback activity over the last 7 days.">
+                        <div class="admin-chart" aria-label="Usage activity chart">
+                            @foreach (var point in Model.Stats.ActivitySeries)
+                            {
+                                <div class="admin-chart-item" title="@point.Label: @point.Total total actions">
+                                    <div class="admin-chart-bar" style="--bar-height:@point.HeightPercent%" title="Documents: @point.Documents | Chats: @point.Chats | Feedback: @point.Feedback"><span>@point.Total</span></div>
+                                    <small>@point.Label</small>
+                                </div>
+                            }
+                        </div>
+                        <div class="admin-chart-legend">
+                            <span>Documents: @Model.Stats.UploadedDocuments</span>
+                            <span>Chats: @Model.Stats.ChatUsage</span>
+                            <span>Feedback: @Model.Stats.FeedbackGenerated</span>
+                        </div>
+                    </div>
+
+                    <div class="chart-slide" data-title="AI Request Split" data-subtitle="Compare chat usage against feedback generation.">
+                        <div class="donut-wrap">
+                            <div class="donut-chart" style="--chat-deg:@(chatChartDegrees)deg"></div>
+                            <div class="donut-details">
+                                <div><strong>@Model.Stats.AiRequests</strong><span>Total AI requests</span></div>
+                                <div><b class="dot chat-dot"></b> Chat: @Model.Stats.ChatUsage</div>
+                                <div><b class="dot feedback-dot"></b> Feedback: @Model.Stats.FeedbackGenerated</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chart-slide" data-title="Hidden Records" data-subtitle="User-hidden documents, chats and feedback still visible to admin.">
+                        <div class="horizontal-bars">
+                            <div class="horizontal-bar-row"><span>Documents</span><div><i style="width:@(Math.Max(5, hiddenDocuments * 100 / hiddenMax))%"></i></div><strong>@hiddenDocuments</strong></div>
+                            <div class="horizontal-bar-row"><span>Chats</span><div><i style="width:@(Math.Max(5, hiddenChats * 100 / hiddenMax))%"></i></div><strong>@hiddenChats</strong></div>
+                            <div class="horizontal-bar-row"><span>Feedback</span><div><i style="width:@(Math.Max(5, hiddenFeedback * 100 / hiddenMax))%"></i></div><strong>@hiddenFeedback</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="chart-slide" data-title="User Activity Mix" data-subtitle="Overview of registered, recently active and inactive users.">
+                        <div class="metric-comparison">
+                            <div><span>Registered</span><strong>@Model.Stats.RegisteredUsers</strong></div>
+                            <div><span>Recently Active</span><strong>@Model.Stats.RecentlyActiveUsers</strong></div>
+                            <div><span>Inactive</span><strong>@inactiveUsers</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="admin-panel">
+                <div class="admin-panel-header">
+                    <div>
+                        <h2>AI Usage Per User</h2>
+                        <p>Highest AI usage based on chat and feedback records.</p>
+                    </div>
+                </div>
+                <div class="admin-usage-list">
+                    @if (topUsage.Count == 0)
+                    {
+                        <p class="admin-muted">No AI usage records available yet.</p>
+                    }
+                    @foreach (var user in topUsage)
+                    {
+                        var width = Math.Max(8, Math.Min(100, user.AiRequests * 12));
+                        <div class="admin-usage-row admin-searchable" data-search="@($"{user.Email} {user.Name} {user.Surname}".ToLowerInvariant())">
+                            <div><strong>@(string.IsNullOrWhiteSpace(user.Name) ? user.Email : user.Name)</strong><small>@user.Email</small></div>
+                            <div class="admin-usage-meter"><span style="width:@width%"></span></div>
+                            <b>@user.AiRequests</b>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <section id="users" class="admin-panel admin-section">
+            <div class="admin-panel-header stacked-mobile">
+                <div>
+                    <h2>Supabase User Management</h2>
+                    <p>View, search, edit and securely delete registered users.</p>
+                </div>
+                <div class="table-tools">
+                    <input class="admin-search" id="supabaseUserSearch" type="search" placeholder="Search Supabase users..." />
+                    <button type="button" class="admin-danger-outline-btn" id="bulkDeleteUsersBtn" disabled>Bulk delete</button>
+                </div>
+            </div>
+            <div class="admin-table-wrap">
+                <table class="admin-table dense" id="supabaseUsersTable">
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" id="selectAllUsers" aria-label="Select all users" /></th>
+                            <th>Email</th>
+                            <th>Name</th>
+                            <th>Theme</th>
+                            <th>Documents</th>
+                            <th>AI Requests</th>
+                            <th>Last Activity</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @if (maxUsers.Count == 0)
+                    {
+                        <tr><td colspan="8" class="admin-empty">No Supabase users are available to display yet.</td></tr>
+                    }
+                    @foreach (var user in maxUsers)
+                    {
+                        <tr class="admin-searchable" data-search="@($"{user.Email} {user.Name} {user.Surname} {user.Theme} {user.PaymentPackage}".ToLowerInvariant())">
+                            <td><input type="checkbox" data-select-user value="@user.Email" /></td>
+                            <td><strong>@user.Email</strong><small>Created @user.CreatedAt.ToString("dd MMM yyyy, HH:mm")</small></td>
+                            <td>@(string.IsNullOrWhiteSpace(user.Name) ? "Not set" : user.Name) @(user.Surname)</td>
+                            <td><span class="admin-pill">@user.Theme</span></td>
+                            <td>@user.UploadedDocuments</td>
+                            <td>@user.AiRequests</td>
+                            <td>@user.LastActivityAt.ToString("dd MMM yyyy, HH:mm")</td>
+                            <td class="admin-actions-cell">
+                                <button type="button" class="admin-small-btn" data-edit-user data-email="@user.Email" data-name="@user.Name" data-surname="@user.Surname" data-theme="@user.Theme" data-package="@user.PaymentPackage">View / Edit</button>
+                                <button type="button" class="admin-danger-btn" data-delete-user data-email="@user.Email">Delete</button>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="firebase" class="admin-panel admin-section">
+            <div class="admin-panel-header stacked-mobile">
+                <div>
+                    <h2>Firebase Users</h2>
+                    <p>@Model.FirebaseStatus</p>
+                </div>
+                <input class="admin-search" id="firebaseUserSearch" type="search" placeholder="Search Firebase users..." />
+            </div>
+            <div class="admin-table-wrap">
+                <table class="admin-table dense" id="firebaseUsersTable">
+                    <thead>
+                        <tr><th>Email</th><th>Display Name</th><th>Provider</th><th>Created</th><th>Last Login</th></tr>
+                    </thead>
+                    <tbody>
+                    @if (Model.FirebaseUsers.Count == 0)
+                    {
+                        <tr><td colspan="5" class="admin-empty">No Firebase users are available to display yet.</td></tr>
+                    }
+                    @foreach (var user in Model.FirebaseUsers)
+                    {
+                        <tr class="admin-searchable" data-search="@($"{user.Email} {user.DisplayName} {user.Provider} {user.Uid}".ToLowerInvariant())">
+                            <td><strong>@(user.Email ?? "No email")</strong><small>@user.Uid</small></td>
+                            <td>@(user.DisplayName ?? "Not set")</td>
+                            <td>@(user.Provider ?? "Firebase Auth")</td>
+                            <td>@(user.CreatedAt?.ToString("dd MMM yyyy, HH:mm") ?? "Unknown")</td>
+                            <td>@(user.LastLoginAt?.ToString("dd MMM yyyy, HH:mm") ?? "Unknown")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="audit" class="admin-grid-three admin-section">
+            <div class="admin-panel compact">
+                <h2>Recent Uploaded Documents</h2>
+                @if (!Model.Documents.Any()) { <p class="admin-muted">No document history yet.</p> }
+                @foreach (var doc in Model.Documents.Take(8))
+                {
+                    <div class="admin-record-card admin-searchable detail-clickable" role="button" tabindex="0" data-detail-type="document" data-detail-id="@doc.Id" data-search="@($"{doc.Email} {doc.Metadata}".ToLowerInvariant())">
+                        <div class="record-top"><strong>@doc.Email</strong><span class="admin-pill subtle">@(doc.IsHiddenFromUser ? "Hidden" : "Visible")</span></div>
+                        <span>@doc.CreatedAt.ToString("dd MMM yyyy, HH:mm")</span>
+                        <p>@(string.IsNullOrWhiteSpace(doc.Metadata) ? "Document metadata unavailable" : doc.Metadata)</p>
+                    </div>
+                }
+            </div>
+            <div class="admin-panel compact">
+                <h2>Recent Chat History</h2>
+                @if (!Model.ChatHistory.Any()) { <p class="admin-muted">No chat history yet.</p> }
+                @foreach (var chat in Model.ChatHistory.Take(8))
+                {
+                    <div class="admin-record-card admin-searchable detail-clickable" role="button" tabindex="0" data-detail-type="chat" data-detail-id="@chat.Id" data-search="@($"{chat.Email} {chat.Response}".ToLowerInvariant())">
+                        <div class="record-top"><strong>@chat.Email</strong><span class="admin-pill subtle">@(chat.IsHiddenFromUser ? "Hidden" : "Visible")</span></div>
+                        <span>@chat.CreatedAt.ToString("dd MMM yyyy, HH:mm")</span>
+                        <p>@(chat.Response?.Length > 180 ? chat.Response[..180] + "..." : chat.Response)</p>
+                    </div>
+                }
+            </div>
+            <div class="admin-panel compact">
+                <h2>Recent Feedback History</h2>
+                @if (!Model.FeedbackHistory.Any()) { <p class="admin-muted">No feedback history yet.</p> }
+                @foreach (var feedback in Model.FeedbackHistory.Take(8))
+                {
+                    <div class="admin-record-card admin-searchable detail-clickable" role="button" tabindex="0" data-detail-type="feedback" data-detail-id="@feedback.Id" data-search="@($"{feedback.Email} {feedback.Grade} {feedback.Response}".ToLowerInvariant())">
+                        <div class="record-top"><strong>@feedback.Email</strong><span class="admin-pill subtle">@(feedback.IsHiddenFromUser ? "Hidden" : "Visible")</span></div>
+                        <span>@feedback.CreatedAt.ToString("dd MMM yyyy, HH:mm")</span>
+                        <p>@feedback.Grade · Overall @(feedback.ScoreOverall?.ToString("0.##") ?? "0") · @(feedback.Response?.Length > 120 ? feedback.Response[..120] + "..." : feedback.Response)</p>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section id="actionReview" class="admin-panel admin-section action-review-panel">
+            <div class="admin-panel-header stacked-mobile">
+                <div>
+                    <h2>Action Review</h2>
+                    <p>User-hidden records that still need admin review. Clearing them resets the Action Required count to 0 without deleting database records.</p>
+                </div>
+                <button type="button" class="admin-primary-btn" id="clearReviewedActionsBtn" @(actionRequired == 0 ? "disabled" : "")>Clear reviewed actions</button>
+            </div>
+            <div class="action-review-summary">
+                <div><span>Documents</span><strong>@reviewDocuments</strong></div>
+                <div><span>Chats</span><strong>@reviewChats</strong></div>
+                <div><span>Feedback</span><strong>@reviewFeedback</strong></div>
+            </div>
+            <div class="action-review-list">
+                @if (actionRequired == 0)
+                {
+                    <p class="admin-muted">No user-hidden records are waiting for review.</p>
+                }
+                @foreach (var doc in Model.Documents.Where(d => d.IsHiddenFromUser && !d.AdminReviewed).Take(6))
+                {
+                    <div class="audit-row admin-searchable detail-clickable" role="button" tabindex="0" data-detail-type="document" data-detail-id="@doc.Id" data-search="@($"document {doc.Email} {doc.Metadata}".ToLowerInvariant())">
+                        <span class="audit-dot doc"></span>
+                        <div><strong>Hidden document</strong><small>@doc.Email</small></div>
+                        <p>@(string.IsNullOrWhiteSpace(doc.Metadata) ? "Document hidden by user" : doc.Metadata)</p>
+                        <time>@doc.CreatedAt.ToString("dd MMM yyyy, HH:mm")</time>
+                    </div>
+                }
+                @foreach (var chat in Model.ChatHistory.Where(c => c.IsHiddenFromUser && !c.AdminReviewed).Take(6))
+                {
+                    <div class="audit-row admin-searchable detail-clickable" role="button" tabindex="0" data-detail-type="chat" data-detail-id="@chat.Id" data-search="@($"chat {chat.Email} {chat.Response}".ToLowerInvariant())">
+                        <span class="audit-dot chat"></span>
+                        <div><strong>Hidden chat</strong><small>@chat.Email</small></div>
+                        <p>@(chat.Response?.Length > 140 ? chat.Response[..140] + "..." : chat.Response)</p>
+                        <time>@chat.CreatedAt.ToString("dd MMM yyyy, HH:mm")</time>
+                    </div>
+                }
+                @foreach (var feedback in Model.FeedbackHistory.Where(f => f.IsHiddenFromUser && !f.AdminReviewed).Take(6))
+                {
+                    <div class="audit-row admin-searchable detail-clickable" role="button" tabindex="0" data-detail-type="feedback" data-detail-id="@feedback.Id" data-search="@($"feedback {feedback.Email} {feedback.Grade} {feedback.Response}".ToLowerInvariant())">
+                        <span class="audit-dot feedback"></span>
+                        <div><strong>Hidden feedback</strong><small>@feedback.Email</small></div>
+                        <p>@feedback.Grade · @(feedback.Response?.Length > 140 ? feedback.Response[..140] + "..." : feedback.Response)</p>
+                        <time>@feedback.CreatedAt.ToString("dd MMM yyyy, HH:mm")</time>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="admin-panel admin-section">
+            <div class="admin-panel-header">
+                <div>
+                    <h2>Read-only Audit Trail</h2>
+                    <p>Recent admin-visible activity across documents, chat and feedback.</p>
+                </div>
+            </div>
+            <div class="audit-list">
+                @if (auditEvents.Count == 0)
+                {
+                    <p class="admin-muted">No audit activity available yet.</p>
+                }
+                @foreach (var item in auditEvents)
+                {
+                    <div class="audit-row admin-searchable detail-clickable" role="button" tabindex="0" data-detail-type="@item.Type" data-detail-id="@item.Id" data-search="@($"{item.Kind} {item.Email} {item.Detail}".ToLowerInvariant())">
+                        <span class="audit-dot @item.Tone"></span>
+                        <div><strong>@item.Kind</strong><small>@item.Email</small></div>
+                        <p>@item.Detail</p>
+                        <time>@item.When.ToString("dd MMM yyyy, HH:mm")</time>
+                    </div>
+                }
+            </div>
+        </section>
+    </section>
+</main>
+
+<div class="admin-modal-backdrop" id="adminUserModal" hidden>
+    <div class="admin-modal-card">
+        <button type="button" class="admin-modal-close" data-close-admin-modal>&times;</button>
+        <h2>User Details</h2>
+        <p>Edit Supabase user details below. Email is kept locked for safety.</p>
+        <input type="hidden" id="editEmail" />
+        <label>Email</label>
+        <input type="text" id="editEmailDisplay" disabled />
+        <label>Name</label>
+        <input type="text" id="editName" />
+        <label>Surname</label>
+        <input type="text" id="editSurname" />
+        <label>Theme</label>
+        <select id="editTheme"><option value="light">Light</option><option value="dark">Dark</option></select>
+        <label>Payment Package</label>
+        <input type="text" id="editPaymentPackage" />
+        <div class="admin-modal-actions"><button type="button" class="admin-secondary-btn" data-close-admin-modal>Cancel</button><button type="button" class="admin-primary-btn" id="saveUserChangesBtn">Save changes</button></div>
+    </div>
+</div>
+
+
+<div class="admin-modal-backdrop" id="recordDetailModal" hidden>
+    <div class="admin-modal-card record-detail-modal">
+        <button type="button" class="admin-modal-close" data-close-record-detail>&times;</button>
+        <div class="record-detail-header">
+            <span class="admin-pill" id="detailTypePill">Record</span>
+            <h2 id="detailTitle">Record details</h2>
+            <p id="detailSummary">Loading record information...</p>
+        </div>
+        <div class="record-detail-meta">
+            <div><span>User</span><strong id="detailEmail">-</strong></div>
+            <div><span>Date</span><strong id="detailDate">-</strong></div>
+            <div><span>Status</span><strong id="detailStatus">-</strong></div>
+        </div>
+        <div class="record-detail-body" id="detailBody">
+            <p class="admin-muted">Select a record to view details.</p>
+        </div>
+        <div class="admin-modal-actions">
+            <button type="button" class="admin-secondary-btn" data-close-record-detail>Close</button>
+        </div>
+    </div>
+</div>
+
+<div class="admin-modal-backdrop" id="deleteConfirmModal" hidden>
+    <div class="admin-modal-card danger-modal">
+        <button type="button" class="admin-modal-close" data-cancel-delete>&times;</button>
+        <h2>Confirm destructive action</h2>
+        <p id="deleteConfirmText">This action cannot be undone from the admin screen.</p>
+        <label id="deleteConfirmLabel">Type DELETE to confirm</label>
+        <input type="text" id="deleteConfirmInput" autocomplete="off" />
+        <div class="admin-modal-actions"><button type="button" class="admin-secondary-btn" data-cancel-delete>Cancel</button><button type="button" class="admin-danger-solid-btn" id="confirmDeleteBtn" disabled>Delete</button></div>
+    </div>
+</div>
+
+<div class="admin-toast" id="adminToast" hidden></div>
+
+<style>
+    :root{--admin-red:#cf102d;--admin-red2:#8f1026;--admin-bg:#f5f6fa;--admin-card:#ffffff;--admin-text:#222536;--admin-muted:#667085;--admin-border:rgba(38,43,65,.12);--admin-soft:rgba(207,16,45,.09);--admin-shadow:0 16px 45px rgba(20,20,35,.10)}
+    [data-admin-theme="dark"]{--admin-bg:#080a10;--admin-card:rgba(20,23,34,.94);--admin-text:#f8fafc;--admin-muted:#aab2c5;--admin-border:rgba(255,255,255,.10);--admin-soft:rgba(207,16,45,.18);--admin-shadow:0 18px 60px rgba(0,0,0,.32)}
+    *{box-sizing:border-box} body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:radial-gradient(circle at top right,rgba(207,16,45,.14),transparent 34%),var(--admin-bg);color:var(--admin-text)}
+    .admin-shell{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}.admin-sidebar{position:sticky;top:0;height:100vh;padding:24px;background:linear-gradient(180deg,#141722,#0a0c12);color:#fff;border-right:1px solid rgba(255,255,255,.08)}
+    .admin-brand{display:flex;align-items:center;gap:12px;margin-bottom:28px}.brand-dot{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--admin-red),#ff6b7d);box-shadow:0 0 0 7px rgba(207,16,45,.18)}.admin-brand strong,.admin-brand small{display:block}.admin-brand small{color:#b8c0d4}
+    .admin-nav{display:grid;gap:8px}.admin-nav a{color:#dce2f2;text-decoration:none;padding:12px 14px;border-radius:14px;font-weight:800}.admin-nav a:hover{background:rgba(255,255,255,.08);color:#fff}.admin-sidebar-card{margin-top:28px;padding:18px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.10)}.admin-sidebar-card small,.admin-sidebar-card span{display:block;color:#c3cadb}.admin-sidebar-card strong{display:block;font-size:2.5rem;color:#fff;margin:4px 0}
+    .admin-main{padding:26px;min-width:0}.admin-topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:22px}.admin-kicker{margin:0 0 6px;text-transform:uppercase;letter-spacing:.16em;font-size:.76rem;font-weight:900;color:var(--admin-red)}.admin-topbar h1{margin:0;font-size:clamp(2rem,4vw,3.5rem);letter-spacing:-.04em}.admin-topbar span{color:var(--admin-muted)}.admin-top-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}.admin-command{display:flex;align-items:center;gap:10px;min-width:min(420px,40vw);padding:10px 12px;border:1px solid var(--admin-border);background:var(--admin-card);border-radius:18px;box-shadow:var(--admin-shadow)}.admin-search-icon{font-weight:900;color:var(--admin-red);line-height:1}.admin-command input{border:0;outline:0;background:transparent;color:var(--admin-text);width:100%}
+    .admin-primary-btn,.admin-secondary-btn,.admin-ghost-btn,.admin-small-btn,.admin-danger-btn,.admin-danger-outline-btn,.admin-danger-solid-btn{border:0;border-radius:999px;padding:11px 16px;font-weight:900;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}.admin-primary-btn{background:linear-gradient(135deg,var(--admin-red),var(--admin-red2));color:#fff}.admin-secondary-btn,.admin-ghost-btn{background:var(--admin-card);color:var(--admin-text);border:1px solid var(--admin-border)}.admin-small-btn{background:var(--admin-soft);color:var(--admin-red)}.admin-danger-btn,.admin-danger-outline-btn{background:rgba(239,68,68,.12);color:#dc2626}.admin-danger-solid-btn{background:#dc2626;color:#fff}.admin-danger-outline-btn:disabled{opacity:.45;cursor:not-allowed}
+    .admin-section{margin-bottom:22px}.admin-health-grid{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:16px;margin-bottom:16px}.health-card,.admin-stat-card,.admin-panel,.action-card{background:var(--admin-card);color:var(--admin-text);border:1px solid var(--admin-border);border-radius:24px;box-shadow:var(--admin-shadow)}.health-card{position:relative;padding:18px 18px 18px 58px;min-height:132px}.health-light{position:absolute;left:20px;top:22px;width:16px;height:16px;border-radius:999px;background:#64748b;box-shadow:0 0 0 7px rgba(100,116,139,.14)}.health-card.healthy .health-light{background:#22c55e;box-shadow:0 0 0 7px rgba(34,197,94,.15)}.health-card.warning .health-light{background:#f59e0b;box-shadow:0 0 0 7px rgba(245,158,11,.16)}.health-card.danger .health-light{background:#ef4444;box-shadow:0 0 0 7px rgba(239,68,68,.16)}.health-card small,.admin-stat-card span{display:block;color:var(--admin-muted);font-weight:900}.health-card strong{display:block;font-size:1.3rem;margin:6px 0}.health-card p{margin:0;color:var(--admin-muted);font-size:.92rem;line-height:1.35;word-break:break-word}
+    .admin-stats-grid{display:grid;grid-template-columns:repeat(6,minmax(140px,1fr));gap:14px}.admin-stat-card{padding:18px}.admin-stat-card strong{display:block;font-size:2.05rem;color:var(--admin-red);margin:8px 0}.admin-stat-card small,.admin-muted,.admin-panel p,.admin-record-card span{color:var(--admin-muted)}.admin-action-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}.action-card{padding:18px}.action-card b{display:block;margin-bottom:8px}.action-card span{color:var(--admin-muted)}
+    .admin-grid-two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr);gap:18px}.admin-grid-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.admin-panel{padding:22px;overflow:hidden}.admin-panel.compact{max-height:520px;overflow:auto}.admin-panel-header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:18px}.admin-panel-header h2,.admin-panel h2{margin:0 0 5px;font-size:1.3rem}.table-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.admin-search,.admin-modal-card input,.admin-modal-card select{width:100%;max-width:340px;border:1px solid var(--admin-border);background:rgba(255,255,255,.78);border-radius:14px;padding:11px 13px;color:#222536} [data-admin-theme="dark"] .admin-search,[data-admin-theme="dark"] .admin-modal-card input,[data-admin-theme="dark"] .admin-modal-card select{background:rgba(255,255,255,.07);color:#fff}.admin-chart{height:285px;display:grid;grid-template-columns:repeat(7,minmax(58px,1fr));align-items:end;gap:14px;padding:22px 12px 10px;border-radius:18px;background:var(--admin-soft);overflow-x:auto}.admin-chart-item{height:100%;display:grid;grid-template-rows:1fr auto;align-items:end;justify-items:center;gap:10px}.admin-chart-bar{width:72%;max-width:66px;height:var(--bar-height);min-height:12px;border-radius:14px 14px 4px 4px;background:linear-gradient(180deg,var(--admin-red),#64101b);display:flex;align-items:flex-start;justify-content:center;color:#fff;font-size:.76rem;font-weight:900;padding-top:7px;transition:height .2s ease}.admin-chart-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:.9rem;color:var(--admin-muted)}
+    .admin-usage-list{display:grid;gap:14px}.admin-usage-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(80px,.7fr) auto;align-items:center;gap:12px}.admin-usage-row strong,.admin-usage-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.admin-usage-row small{color:var(--admin-muted)}.admin-usage-meter{height:10px;border-radius:999px;background:var(--admin-soft);overflow:hidden}.admin-usage-meter span{display:block;height:100%;background:var(--admin-red);border-radius:inherit}.admin-table-wrap{overflow:auto;border-radius:18px;border:1px solid var(--admin-border)}.admin-table{width:100%;border-collapse:collapse;min-width:900px}.admin-table.dense th{padding:12px 14px}.admin-table.dense td{padding:11px 14px}.admin-table th{text-align:left;background:var(--admin-soft);color:var(--admin-red);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}.admin-table td{border-top:1px solid var(--admin-border);vertical-align:middle}.admin-table tbody tr:hover{background:rgba(207,16,45,.045)}.admin-table td strong,.admin-table td small{display:block}.admin-table td small{margin-top:4px;color:var(--admin-muted)}.admin-pill{display:inline-flex;padding:6px 10px;border-radius:999px;background:var(--admin-soft);color:var(--admin-red);font-weight:900;font-size:.8rem}.admin-pill.subtle{font-size:.72rem;padding:4px 8px}.admin-actions-cell{display:flex;gap:8px;flex-wrap:wrap}.admin-empty{text-align:center;color:var(--admin-muted);padding:26px!important}
+    .admin-record-card{padding:14px;border:1px solid var(--admin-border);border-radius:16px;margin:12px 0;background:rgba(255,255,255,.38)}.detail-clickable{cursor:pointer;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}.detail-clickable:hover,.detail-clickable:focus-visible{transform:translateY(-1px);border-color:rgba(207,16,45,.45);box-shadow:0 14px 34px rgba(0,0,0,.12);outline:none}[data-admin-theme="dark"] .admin-record-card{background:rgba(255,255,255,.04)}.record-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;min-width:0}.record-top strong{min-width:0;overflow-wrap:anywhere}.record-top .admin-pill{flex:0 0 auto}.admin-record-card strong,.admin-record-card span{display:block}.admin-record-card p{margin:8px 0 0;word-break:break-word;color:var(--admin-muted)}.audit-list{display:grid;gap:10px}.audit-row{display:grid;grid-template-columns:18px minmax(190px,.8fr) 1fr auto;align-items:center;gap:12px;padding:12px;border:1px solid var(--admin-border);border-radius:16px}.audit-dot{width:12px;height:12px;border-radius:999px;background:#64748b}.audit-dot.doc{background:#3b82f6}.audit-dot.chat{background:#22c55e}.audit-dot.feedback{background:#f59e0b}.audit-row strong,.audit-row small{display:block}.audit-row small,.audit-row p,.audit-row time{color:var(--admin-muted);margin:0}.audit-row time{white-space:nowrap}.admin-alert{padding:14px 18px;border-radius:16px;margin:0 0 18px;font-weight:900}.admin-alert.error{background:#fee2e2;color:#991b1b}
+    .admin-modal-backdrop[hidden],.admin-toast[hidden]{display:none!important}.admin-modal-backdrop{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:20px}.admin-modal-card{width:min(570px,100%);background:var(--admin-card);color:var(--admin-text);border:1px solid var(--admin-border);border-radius:26px;padding:26px;box-shadow:0 24px 80px rgba(0,0,0,.35);position:relative}.record-detail-modal{width:min(920px,100%);max-height:88vh;display:flex;flex-direction:column}.record-detail-header h2{margin:12px 0 6px}.record-detail-header p{margin:0;color:var(--admin-muted)}.record-detail-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.record-detail-meta div{padding:12px;border:1px solid var(--admin-border);border-radius:14px;background:var(--admin-soft);min-width:0}.record-detail-meta span{display:block;color:var(--admin-muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;font-weight:900}.record-detail-meta strong{display:block;margin-top:5px;overflow-wrap:anywhere}.record-detail-body{overflow:auto;padding-right:4px}.detail-section{border:1px solid var(--admin-border);border-radius:18px;padding:16px;margin:12px 0;background:rgba(255,255,255,.35)}[data-admin-theme="dark"] .detail-section{background:rgba(255,255,255,.035)}.detail-section h3{margin:0 0 12px;font-size:1rem}.detail-field{display:grid;grid-template-columns:190px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--admin-border)}.detail-field:first-of-type{border-top:0}.detail-field span{font-weight:900;color:var(--admin-red)}.detail-field pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:inherit;color:var(--admin-text);line-height:1.45}.danger-modal{border-color:rgba(220,38,38,.35)}.admin-modal-close{position:absolute;top:14px;right:16px;border:0;background:transparent;font-size:28px;cursor:pointer;color:inherit}.admin-modal-card label{display:block;font-weight:900;margin:14px 0 6px}.admin-modal-card input,.admin-modal-card select{max-width:none}.admin-modal-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:20px}.admin-toast{position:fixed;right:22px;bottom:22px;z-index:10000;background:var(--admin-card);color:var(--admin-text);border:1px solid var(--admin-border);box-shadow:var(--admin-shadow);border-radius:18px;padding:14px 18px;font-weight:900}.admin-toast.success{border-color:rgba(34,197,94,.35)}.admin-toast.error{border-color:rgba(239,68,68,.35)}
+
+    /* Final admin polish */
+    .admin-stat-card{min-height:152px;display:grid;grid-template-rows:42px auto 28px;align-content:stretch}
+    .admin-stat-card span{min-height:42px;display:flex;align-items:flex-start}
+    .admin-stat-card strong{align-self:center;line-height:1;margin:0!important}
+    .admin-stat-card small{align-self:end}
+    .chart-slider-panel{min-height:470px}
+    .chart-slider-header{align-items:flex-start}
+    .chart-slider-controls{display:flex;align-items:center;gap:10px;font-weight:900;color:var(--admin-muted)}
+    .chart-slider{position:relative;min-height:350px}
+    .chart-slide{display:none;animation:fadeInChart .18s ease}
+    .chart-slide.active{display:block}
+    @@keyframes fadeInChart{from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:none}}
+    .donut-wrap{min-height:330px;display:flex;align-items:center;justify-content:center;gap:32px;flex-wrap:wrap;background:var(--admin-soft);border-radius:22px;padding:26px}
+    .donut-chart{width:210px;height:210px;border-radius:50%;background:conic-gradient(var(--admin-red) 0deg var(--chat-deg), #334155 var(--chat-deg) 360deg);position:relative;box-shadow:inset 0 0 0 1px var(--admin-border)}
+    .donut-chart:after{content:"";position:absolute;inset:42px;border-radius:50%;background:var(--admin-card);box-shadow:inset 0 0 0 1px var(--admin-border)}
+    .donut-details{display:grid;gap:12px;min-width:230px}.donut-details strong{font-size:2.4rem;color:var(--admin-red);display:block}.donut-details span{color:var(--admin-muted)}
+    .dot{display:inline-block;width:12px;height:12px;border-radius:999px;margin-right:8px}.chat-dot{background:var(--admin-red)}.feedback-dot{background:#334155}
+    .horizontal-bars{display:grid;gap:18px;background:var(--admin-soft);border-radius:22px;padding:30px;min-height:330px;align-content:center}.horizontal-bar-row{display:grid;grid-template-columns:110px 1fr 50px;gap:14px;align-items:center}.horizontal-bar-row span,.horizontal-bar-row strong{font-weight:900}.horizontal-bar-row div{height:18px;border-radius:999px;background:rgba(127,127,127,.16);overflow:hidden}.horizontal-bar-row i{display:block;height:100%;min-width:8px;border-radius:999px;background:linear-gradient(90deg,var(--admin-red),#7f1d1d)}
+    .metric-comparison{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;background:var(--admin-soft);border-radius:22px;padding:30px;min-height:330px;align-items:center}.metric-comparison div{background:var(--admin-card);border:1px solid var(--admin-border);border-radius:22px;padding:22px;text-align:center}.metric-comparison span{display:block;color:var(--admin-muted);font-weight:900}.metric-comparison strong{display:block;font-size:2.5rem;color:var(--admin-red);margin-top:10px}
+    .admin-chart{align-items:end;padding-bottom:24px}.admin-chart-bar{min-height:18px;align-items:flex-start}.admin-chart-bar span{transform:translateY(-2px)}
+
+    .action-required-card{width:100%;text-align:left;cursor:pointer;border:1px solid rgba(245,158,11,.28)}
+    .action-required-jump{width:100%;text-align:left;cursor:pointer;font-family:inherit;color:inherit}
+    .admin-health-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+    .admin-stat-card{min-height:154px;display:grid;grid-template-rows:44px 56px 30px;align-content:stretch;align-items:stretch}
+    .admin-stat-card span{min-height:44px;display:flex;align-items:flex-start;line-height:1.25}
+    .admin-stat-card strong{align-self:center;line-height:1;margin:0!important;display:flex;align-items:center}
+    .admin-stat-card small{align-self:end;line-height:1.25}
+    #chartSlideCounter{display:inline-flex;align-items:center;justify-content:center;min-width:54px;white-space:nowrap;line-height:1;font-variant-numeric:tabular-nums;}
+    .action-review-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0 18px}
+    .action-review-summary div{background:var(--admin-soft);border:1px solid var(--admin-border);border-radius:18px;padding:16px}
+    .action-review-summary span{display:block;color:var(--admin-muted);font-weight:900}.action-review-summary strong{display:block;font-size:2rem;color:var(--admin-red);margin-top:6px}
+    .action-review-list{display:grid;gap:10px}.admin-primary-btn:disabled{opacity:.5;cursor:not-allowed}
+
+    @@media(max-width:1180px){.admin-shell{grid-template-columns:1fr}.admin-sidebar{position:relative;height:auto}.admin-nav{grid-template-columns:repeat(5,minmax(0,1fr))}.admin-health-grid{grid-template-columns:1fr 1fr}.admin-stats-grid{grid-template-columns:repeat(3,1fr)}.admin-grid-two,.admin-grid-three{grid-template-columns:1fr}.admin-command{min-width:260px}}@@media(max-width:760px){.admin-main{padding:18px}.admin-topbar,.admin-panel-header.stacked-mobile{flex-direction:column;align-items:flex-start}.admin-top-actions,.table-tools{width:100%;justify-content:flex-start}.admin-command{width:100%;min-width:0}.admin-health-grid,.admin-stats-grid,.admin-action-grid{grid-template-columns:1fr}.admin-nav{grid-template-columns:1fr 1fr}.audit-row{grid-template-columns:18px 1fr}.audit-row p,.audit-row time{grid-column:2}}
+</style>
+
+<script>
+(function(){
+    const token = document.querySelector('#adminAntiForgeryForm input[name="__RequestVerificationToken"]')?.value || '';
+    const html = document.documentElement;
+    const storedTheme = localStorage.getItem('ricoh-admin-theme') || 'dark';
+    html.setAttribute('data-admin-theme', storedTheme);
+    const themeBtn = document.getElementById('themeToggleBtn');
+    function syncThemeButton(){ const dark = html.getAttribute('data-admin-theme') === 'dark'; if(themeBtn) themeBtn.textContent = dark ? '🌙 Dark' : '☀️ Light'; }
+    syncThemeButton();
+    themeBtn?.addEventListener('click',()=>{ const next = html.getAttribute('data-admin-theme') === 'dark' ? 'light' : 'dark'; html.setAttribute('data-admin-theme', next); localStorage.setItem('ricoh-admin-theme', next); syncThemeButton(); });
+
+    function showToast(message, type){ const toast = document.getElementById('adminToast'); if(!toast) return; toast.textContent = message; toast.className = 'admin-toast ' + (type || 'success'); toast.hidden = false; clearTimeout(window.__adminToastTimer); window.__adminToastTimer = setTimeout(()=> toast.hidden = true, 3200); }
+
+    function filterTable(inputId, tableId){ const input=document.getElementById(inputId); const table=document.getElementById(tableId); if(!input||!table)return; input.addEventListener('input',function(){ const query=this.value.trim().toLowerCase(); table.querySelectorAll('tbody tr').forEach(row=>{ const haystack=row.dataset.search||row.textContent.toLowerCase(); row.style.display=haystack.includes(query)?'':'none'; }); }); }
+    filterTable('supabaseUserSearch','supabaseUsersTable'); filterTable('firebaseUserSearch','firebaseUsersTable');
+
+    const globalSearch = document.getElementById('globalAdminSearch');
+    globalSearch?.addEventListener('input', function(){ const query=this.value.trim().toLowerCase(); document.querySelectorAll('.admin-searchable').forEach(item=>{ const haystack=item.dataset.search||item.textContent.toLowerCase(); item.style.display = haystack.includes(query) ? '' : 'none'; }); });
+    document.addEventListener('keydown', event => { if((event.metaKey || event.ctrlKey) && event.key.toLowerCase()==='k'){ event.preventDefault(); globalSearch?.focus(); } });
+
+    const modal=document.getElementById('adminUserModal'); const editEmail=document.getElementById('editEmail'); const editEmailDisplay=document.getElementById('editEmailDisplay'); const editName=document.getElementById('editName'); const editSurname=document.getElementById('editSurname'); const editTheme=document.getElementById('editTheme'); const editPaymentPackage=document.getElementById('editPaymentPackage');
+    function openModal(button){ editEmail.value=button.dataset.email||''; editEmailDisplay.value=button.dataset.email||''; editName.value=button.dataset.name||''; editSurname.value=button.dataset.surname||''; editTheme.value=(button.dataset.theme||'dark').toLowerCase()==='light'?'light':'dark'; editPaymentPackage.value=button.dataset.package||''; modal.hidden=false; }
+    function closeModal(){ modal.hidden=true; }
+    document.querySelectorAll('[data-edit-user]').forEach(button=>button.addEventListener('click',()=>openModal(button))); document.querySelectorAll('[data-close-admin-modal]').forEach(button=>button.addEventListener('click',closeModal)); modal?.addEventListener('click',event=>{ if(event.target===modal) closeModal(); });
+
+    document.getElementById('saveUserChangesBtn')?.addEventListener('click', async function(){ const body=new URLSearchParams(); body.set('email',editEmail.value); body.set('name',editName.value); body.set('surname',editSurname.value); body.set('theme',editTheme.value); body.set('paymentPackage',editPaymentPackage.value); const response=await fetch('/AdminHomePage?handler=UpdateUser',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','RequestVerificationToken':token},body}); const result=await response.json().catch(()=>({success:false,message:'Update failed.'})); showToast(result.message || (result.success?'Updated.':'Update failed.'), result.success?'success':'error'); if(result.success) setTimeout(()=>window.location.reload(),650); });
+
+    const deleteModal = document.getElementById('deleteConfirmModal'); const deleteText = document.getElementById('deleteConfirmText'); const deleteLabel = document.getElementById('deleteConfirmLabel'); const deleteInput = document.getElementById('deleteConfirmInput'); const confirmDeleteBtn = document.getElementById('confirmDeleteBtn'); let pendingDelete = null;
+    function requestDelete(options){ pendingDelete = options; deleteText.textContent = options.message; deleteLabel.textContent = options.requiredText ? `Type ${options.requiredText} to confirm` : 'Type DELETE to confirm'; deleteInput.value=''; confirmDeleteBtn.disabled=true; deleteModal.hidden=false; setTimeout(()=>deleteInput.focus(),50); }
+    function closeDelete(){ deleteModal.hidden=true; pendingDelete=null; }
+    document.querySelectorAll('[data-cancel-delete]').forEach(button=>button.addEventListener('click',closeDelete)); deleteModal?.addEventListener('click',event=>{ if(event.target===deleteModal) closeDelete(); });
+    deleteInput?.addEventListener('input',()=>{ const required = pendingDelete?.requiredText || 'DELETE'; confirmDeleteBtn.disabled = deleteInput.value.trim() !== required; });
+
+    async function deleteUser(email){ const body=new URLSearchParams(); body.set('email',email||''); const response=await fetch('/AdminHomePage?handler=DeleteUser',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','RequestVerificationToken':token},body}); return await response.json().catch(()=>({success:false,message:'Delete failed.'})); }
+    document.querySelectorAll('[data-delete-user]').forEach(button=>button.addEventListener('click',function(){ const email=this.dataset.email||''; requestDelete({ requiredText: email, message: `Delete ${email}? This will remove the Supabase user and cascade related user records.`, emails:[email] }); }));
+    confirmDeleteBtn?.addEventListener('click', async ()=>{ if(!pendingDelete) return; confirmDeleteBtn.disabled=true; const emails = pendingDelete.emails || []; let successCount = 0; let lastMessage = ''; for(const email of emails){ const result = await deleteUser(email); if(result.success) successCount++; lastMessage = result.message || lastMessage; } closeDelete(); showToast(successCount === emails.length ? `${successCount} user record(s) deleted.` : (lastMessage || 'Some records could not be deleted.'), successCount === emails.length ? 'success' : 'error'); if(successCount > 0) setTimeout(()=>window.location.reload(),700); });
+
+    const selectAll = document.getElementById('selectAllUsers'); const bulkDelete = document.getElementById('bulkDeleteUsersBtn');
+    function selectedUsers(){ return Array.from(document.querySelectorAll('[data-select-user]:checked')).map(input=>input.value).filter(Boolean); }
+    function updateBulkState(){ if(bulkDelete) bulkDelete.disabled = selectedUsers().length === 0; }
+    selectAll?.addEventListener('change',()=>{ document.querySelectorAll('[data-select-user]').forEach(input=> input.checked = selectAll.checked); updateBulkState(); }); document.querySelectorAll('[data-select-user]').forEach(input=>input.addEventListener('change',updateBulkState));
+    bulkDelete?.addEventListener('click',()=>{ const emails = selectedUsers(); if(!emails.length) return; requestDelete({ requiredText:'DELETE', message:`Delete ${emails.length} selected Supabase user(s)? This can cascade related records.`, emails }); });
+
+
+    document.querySelectorAll('[data-scroll-action]').forEach(button => {
+        button.addEventListener('click', () => document.getElementById('actionReview')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    });
+    document.getElementById('clearReviewedActionsBtn')?.addEventListener('click', async function(){
+        this.disabled = true;
+        const response = await fetch('/AdminHomePage?handler=ClearReviewedActions', { method:'POST', headers:{ 'RequestVerificationToken': token }});
+        const result = await response.json().catch(()=>({success:false,message:'Could not clear reviewed actions.'}));
+        showToast(result.message || (result.success ? 'Actions cleared.' : 'Could not clear actions.'), result.success ? 'success' : 'error');
+        if(result.success) setTimeout(()=>window.location.reload(), 700); else this.disabled = false;
+    });
+
+
+    const detailModal = document.getElementById('recordDetailModal');
+    const detailTypePill = document.getElementById('detailTypePill');
+    const detailTitle = document.getElementById('detailTitle');
+    const detailSummary = document.getElementById('detailSummary');
+    const detailEmail = document.getElementById('detailEmail');
+    const detailDate = document.getElementById('detailDate');
+    const detailStatus = document.getElementById('detailStatus');
+    const detailBody = document.getElementById('detailBody');
+    function closeDetailModal(){ if(detailModal) detailModal.hidden = true; }
+    document.querySelectorAll('[data-close-record-detail]').forEach(button => button.addEventListener('click', closeDetailModal));
+    detailModal?.addEventListener('click', event => { if(event.target === detailModal) closeDetailModal(); });
+    function escapeHtml(value){ return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+    function renderDetailSections(sections){
+        if(!detailBody) return;
+        if(!Array.isArray(sections) || !sections.length){ detailBody.innerHTML = '<p class="admin-muted">No extra details available.</p>'; return; }
+        detailBody.innerHTML = sections.map(section => `
+            <section class="detail-section">
+                <h3>${escapeHtml(section.title)}</h3>
+                ${(section.fields || []).map(field => `
+                    <div class="detail-field">
+                        <span>${escapeHtml(field.label)}</span>
+                        <pre>${escapeHtml(field.value)}</pre>
+                    </div>`).join('')}
+            </section>`).join('');
+    }
+    async function openRecordDetail(type, id){
+        if(!type || !id || !detailModal) return;
+        detailModal.hidden = false;
+        detailTypePill.textContent = 'Loading';
+        detailTitle.textContent = 'Loading record details...';
+        detailSummary.textContent = 'Please wait while the admin details are retrieved.';
+        detailEmail.textContent = '-'; detailDate.textContent = '-'; detailStatus.textContent = '-';
+        detailBody.innerHTML = '<p class="admin-muted">Loading...</p>';
+        try{
+            const response = await fetch(`/AdminHomePage?handler=RecordDetails&type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`);
+            const result = await response.json();
+            if(!result.success) throw new Error(result.message || 'Could not load record details.');
+            detailTypePill.textContent = result.type || 'Record';
+            detailTitle.textContent = result.type || 'Record details';
+            detailSummary.textContent = result.summary || 'Admin-visible record information.';
+            detailEmail.textContent = result.email || 'Unknown';
+            detailDate.textContent = result.date || 'Unknown';
+            detailStatus.textContent = result.status || 'Unknown';
+            renderDetailSections(result.sections);
+        }catch(error){
+            detailTypePill.textContent = 'Error';
+            detailTitle.textContent = 'Could not load details';
+            detailSummary.textContent = error.message || 'The selected record could not be opened.';
+            detailBody.innerHTML = '<p class="admin-muted">Please refresh and try again.</p>';
+        }
+    }
+    document.querySelectorAll('[data-detail-type][data-detail-id]').forEach(item => {
+        item.addEventListener('click', event => {
+            if(event.target.closest('button,a,input,select,textarea')) return;
+            openRecordDetail(item.dataset.detailType, item.dataset.detailId);
+        });
+        item.addEventListener('keydown', event => {
+            if(event.key === 'Enter' || event.key === ' '){ event.preventDefault(); openRecordDetail(item.dataset.detailType, item.dataset.detailId); }
+        });
+    });
+
+    const slides = Array.from(document.querySelectorAll('#adminChartSlider .chart-slide'));
+    const chartTitle = document.getElementById('adminChartTitle');
+    const chartSubtitle = document.getElementById('adminChartSubtitle');
+    const chartCounter = document.getElementById('chartSlideCounter');
+    let chartIndex = 0;
+    function showChartSlide(index){
+        if(!slides.length) return;
+        chartIndex = (index + slides.length) % slides.length;
+        slides.forEach((slide, i)=> slide.classList.toggle('active', i === chartIndex));
+        const active = slides[chartIndex];
+        if(chartTitle) chartTitle.textContent = active.dataset.title || 'Usage Activity';
+        if(chartSubtitle) chartSubtitle.textContent = active.dataset.subtitle || '';
+        if(chartCounter) chartCounter.textContent = `${chartIndex + 1} / ${slides.length}`;
+    }
+    document.getElementById('chartPrevBtn')?.addEventListener('click', ()=> showChartSlide(chartIndex - 1));
+    document.getElementById('chartNextBtn')?.addEventListener('click', ()=> showChartSlide(chartIndex + 1));
+    showChartSlide(0);
+})();
+</script>
+</body>
+</html>

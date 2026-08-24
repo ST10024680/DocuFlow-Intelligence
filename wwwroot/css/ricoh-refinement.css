@@ -1,0 +1,1193 @@
+/* Ricoh AI Portal - focused polish pass
+   Safe override layer: fixes mobile nav containment, font consistency, button alignment,
+   rounded navigation, bigger headings, and pointer spotlight surfaces. */
+
+:root {
+  --ricoh-ui-font: "DM Sans", "Segoe UI", Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  --ricoh-ui-display: "DM Sans", "Segoe UI", Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  --ricoh-dark-shell: #08080d;
+  --ricoh-ink: #ffffff;
+  --ricoh-muted: rgba(255,255,255,.72);
+  --ricoh-line: rgba(255,255,255,.13);
+  --ricoh-panel: rgba(10, 10, 16, .82);
+  --ricoh-panel-strong: rgba(18, 18, 28, .92);
+  --ricoh-red: #da1745;
+  --ricoh-red-soft: rgba(218, 23, 69, .28);
+  --ricoh-radius-xl: 30px;
+}
+
+html,
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--ricoh-ui-font) !important;
+}
+
+/* Keep the original dark mood, but make it feel more premium and consistent. */
+body:not(.dashboard-page) {
+  background-color: var(--ricoh-dark-shell);
+}
+
+/* Rounded floating navbar borrowed from the designer pass, without changing the app colour identity. */
+.navbar,
+header .navbar,
+body.dashboard-page .navbar {
+  left: 16px !important;
+  right: 16px !important;
+  width: auto !important;
+  max-width: none !important;
+  min-height: 66px;
+  padding: 10px 14px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--ricoh-line) !important;
+  background: linear-gradient(135deg, rgba(18,18,28,.94), rgba(50,10,18,.88)) !important;
+  box-shadow: 0 18px 46px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.07) !important;
+  backdrop-filter: blur(18px) saturate(1.16);
+  -webkit-backdrop-filter: blur(18px) saturate(1.16);
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+html[data-theme="light"] .navbar,
+html[data-theme="light"] header .navbar,
+html[data-theme="light"] body.dashboard-page .navbar,
+body[data-theme="light"] .navbar,
+body[data-theme="light"] header .navbar,
+body[data-theme="light"] body.dashboard-page .navbar {
+  background: linear-gradient(135deg, rgba(18,18,28,.96), rgba(92,18,28,.92)) !important;
+  border-color: rgba(255,255,255,.18) !important;
+  box-shadow: 0 18px 46px rgba(45,0,8,.22), inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+
+.navbar *,
+body.dashboard-page .navbar * {
+  box-sizing: border-box !important;
+}
+
+.nav-brand,
+body.dashboard-page .nav-brand {
+  min-width: 0;
+}
+
+.brand-link,
+body.dashboard-page .brand-link {
+  color: #fff !important;
+  font-family: var(--ricoh-ui-display) !important;
+  font-weight: 900 !important;
+  letter-spacing: -.035em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-link:hover,
+body.dashboard-page .brand-link:hover {
+  color: #fff !important;
+  text-shadow: 0 0 18px rgba(255,255,255,.18);
+}
+
+.nav-links,
+body.dashboard-page .nav-links {
+  gap: 8px !important;
+}
+
+.nav-links li a,
+body.dashboard-page .nav-links li a {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 9px 14px !important;
+  border-radius: 999px !important;
+  color: rgba(255,255,255,.82) !important;
+  background: transparent;
+  border: 1px solid transparent;
+  line-height: 1.1;
+}
+
+.nav-links li a:hover,
+.nav-links li a.active,
+body.dashboard-page .nav-links li a:hover,
+body.dashboard-page .nav-links li a.active {
+  color: #fff !important;
+  background: rgba(255,255,255,.10) !important;
+  border-color: rgba(255,255,255,.12) !important;
+  transform: translateY(-1px);
+}
+
+.nav-toggle,
+body.dashboard-page .nav-toggle,
+.profile-menu-toggle {
+  border-radius: 999px !important;
+  border-color: rgba(255,255,255,.18) !important;
+  background: rgba(255,255,255,.08) !important;
+  color: #fff !important;
+}
+
+.profile-menu {
+  border-radius: 22px !important;
+  background: rgba(13,13,20,.96) !important;
+  border-color: rgba(255,255,255,.12) !important;
+}
+
+.page-shell {
+  padding-top: 100px !important;
+}
+
+/* Big bold headings everywhere, with dashboard font matching the app. */
+h1,
+h2,
+.page-title,
+.main-title,
+body.dashboard-page .main-title,
+body.dashboard-page .sidebar-header h2,
+body.dashboard-page .panel-header h2,
+.feedback-card h2,
+.chat-card h2,
+.profile-card h2,
+.payment-card h2,
+.admin-card h2 {
+  font-family: var(--ricoh-ui-display) !important;
+  font-weight: 900 !important;
+  letter-spacing: -.055em !important;
+}
+
+.page-title,
+body.dashboard-page .main-title {
+  font-size: clamp(2.6rem, 7vw, 5.8rem) !important;
+  line-height: .9 !important;
+}
+
+body.dashboard-page .main-subtitle,
+.chat-subtitle,
+.generation-note,
+.profile-help-text,
+.theme-helper-text {
+  font-family: var(--ricoh-ui-font) !important;
+}
+
+body.dashboard-page .main-header {
+  border-radius: var(--ricoh-radius-xl) !important;
+  overflow: hidden;
+}
+
+/* Align Copy/Edit/TXT/Download controls so the select no longer sits higher. */
+.feedback-download-actions,
+.feedback-history-actions,
+.chat-response-actions,
+.history-response-actions {
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+.feedback-download-actions .copy-btn,
+.feedback-download-actions .btn-primary,
+.feedback-history-actions .copy-btn,
+.chat-response-actions .copy-btn,
+.chat-response-actions .btn-primary,
+.history-response-actions .copy-btn,
+.history-response-actions .btn-primary,
+.feedback-download-actions .chat-download-select,
+.feedback-history-actions .chat-download-select,
+.chat-response-actions .chat-download-select,
+.history-response-actions .chat-download-select {
+  height: 40px !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  vertical-align: middle !important;
+}
+
+.feedback-download-actions .chat-download-select,
+.feedback-history-actions .chat-download-select,
+.chat-response-actions .chat-download-select,
+.history-response-actions .chat-download-select {
+  padding: 0 36px 0 14px !important;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%) !important;
+  background-position: calc(100% - 18px) 17px, calc(100% - 13px) 17px !important;
+  background-size: 5px 5px, 5px 5px !important;
+  background-repeat: no-repeat !important;
+}
+
+/* Pointer spotlight layer for login, printer and dashboard pages. */
+body.ricoh-spotlight-enabled {
+  isolation: isolate;
+  background-color: #25252b !important;
+}
+
+body.ricoh-spotlight-enabled::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 8%, rgba(218,23,69,.16), transparent 30rem),
+    radial-gradient(circle at 90% 92%, rgba(255,255,255,.05), transparent 28rem),
+    #25252b;
+}
+
+.ricoh-pointer-spotlight {
+  position: fixed;
+  left: var(--ricoh-pointer-x, 50vw);
+  top: var(--ricoh-pointer-y, 20vh);
+  width: clamp(260px, 34vw, 520px);
+  height: clamp(260px, 34vw, 520px);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: -1;
+  opacity: .88;
+  filter: blur(8px);
+  mix-blend-mode: screen;
+  background: radial-gradient(circle, rgba(255,255,255,.24) 0%, rgba(255,255,255,.12) 26%, rgba(255,255,255,.04) 48%, transparent 72%);
+  transition: opacity .24s ease, width .24s ease, height .24s ease;
+}
+
+body.ricoh-spotlight-enabled > :not(.ricoh-pointer-spotlight) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Mobile nav containment fix: menu stays inside the rounded navbar bounds. */
+@media (max-width: 900px) {
+  .navbar,
+  header .navbar,
+  body.dashboard-page .navbar {
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: calc(100vw - 20px) !important;
+    min-height: 62px !important;
+    padding: 9px 10px !important;
+    border-radius: 24px !important;
+    align-items: center !important;
+  }
+
+  .nav-brand,
+  body.dashboard-page .nav-brand {
+    max-width: calc(100% - 58px) !important;
+  }
+
+  .brand-link,
+  body.dashboard-page .brand-link {
+    max-width: 100% !important;
+    font-size: .98rem !important;
+  }
+
+  .nav-toggle,
+  body.dashboard-page .nav-toggle {
+    position: relative !important;
+    right: auto !important;
+    top: auto !important;
+    transform: none !important;
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    margin-left: auto !important;
+    z-index: 1802 !important;
+  }
+
+  .nav-right,
+  body.dashboard-page .nav-right {
+    display: contents !important;
+    width: auto !important;
+    margin: 0 !important;
+  }
+
+  .nav-links,
+  body.dashboard-page .nav-links {
+    position: absolute !important;
+    top: calc(100% + 8px) !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 10px !important;
+    box-sizing: border-box !important;
+    border-radius: 22px !important;
+    overflow: hidden !important;
+    background: linear-gradient(180deg, rgba(18,18,28,.98), rgba(40,10,18,.98)) !important;
+    border: 1px solid rgba(255,255,255,.12) !important;
+    box-shadow: 0 20px 46px rgba(0,0,0,.34) !important;
+    z-index: 1800 !important;
+  }
+
+  .nav-links.show,
+  body.dashboard-page .nav-links.show {
+    display: flex !important;
+  }
+
+  .nav-links li,
+  body.dashboard-page .nav-links li {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .nav-links li a,
+  body.dashboard-page .nav-links li a {
+    width: 100% !important;
+    max-width: 100% !important;
+    justify-content: flex-start !important;
+    padding: 12px 14px !important;
+    border-radius: 16px !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .page-shell {
+    padding-top: 92px !important;
+  }
+
+  .page-title,
+  body.dashboard-page .main-title {
+    font-size: clamp(2.25rem, 13vw, 4rem) !important;
+  }
+
+  .feedback-download-actions,
+  .feedback-history-actions,
+  .chat-response-actions,
+  .history-response-actions {
+    align-items: stretch !important;
+  }
+
+  .chat-response-actions .copy-btn,
+  .chat-response-actions .btn-primary,
+  .chat-response-actions .chat-download-select {
+    flex: 1 1 132px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ricoh-pointer-spotlight {
+    display: none !important;
+  }
+}
+
+/* Final polish patch: visible pointer spotlight, readable profile dropdown, centered mobile toggle, and multi-document workflow UI. */
+body.ricoh-spotlight-enabled {
+  --ricoh-spotlight-rgb: 255, 255, 255;
+  --ricoh-spotlight-blend: screen;
+  isolation: isolate;
+}
+
+html[data-theme="light"] body.dashboard-page.ricoh-spotlight-enabled,
+body.dashboard-page[data-theme="light"].ricoh-spotlight-enabled {
+  --ricoh-spotlight-rgb: 0, 0, 0;
+  --ricoh-spotlight-blend: multiply;
+}
+
+html[data-theme="dark"] body.dashboard-page.ricoh-spotlight-enabled,
+body.dashboard-page[data-theme="dark"].ricoh-spotlight-enabled,
+body:not(.dashboard-page).ricoh-spotlight-enabled {
+  --ricoh-spotlight-rgb: 255, 255, 255;
+  --ricoh-spotlight-blend: screen;
+}
+
+body.ricoh-spotlight-enabled::before {
+  z-index: 0 !important;
+  background:
+    radial-gradient(circle at 20% 8%, rgba(218,23,69,.12), transparent 30rem),
+    radial-gradient(circle at 92% 92%, rgba(var(--ricoh-spotlight-rgb),.045), transparent 28rem) !important;
+}
+
+.ricoh-pointer-spotlight {
+  z-index: 0 !important;
+  width: clamp(240px, 32vw, 500px) !important;
+  height: clamp(240px, 32vw, 500px) !important;
+  opacity: .95 !important;
+  filter: blur(7px) !important;
+  mix-blend-mode: var(--ricoh-spotlight-blend) !important;
+  background: radial-gradient(circle,
+    rgba(var(--ricoh-spotlight-rgb), .34) 0%,
+    rgba(var(--ricoh-spotlight-rgb), .20) 24%,
+    rgba(var(--ricoh-spotlight-rgb), .075) 48%,
+    transparent 74%) !important;
+}
+
+body.ricoh-spotlight-enabled > :not(.ricoh-pointer-spotlight):not(script):not(style) {
+  position: relative;
+  z-index: 1;
+}
+
+.profile-menu,
+body.dashboard-page .profile-menu {
+  color: #fff !important;
+}
+
+.profile-menu a,
+body.dashboard-page .profile-menu a,
+html[data-theme="light"] .profile-menu a,
+body[data-theme="light"] .profile-menu a,
+html[data-theme="light"] body.dashboard-page .profile-menu a,
+body[data-theme="light"] body.dashboard-page .profile-menu a {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+
+.profile-menu a:hover,
+body.dashboard-page .profile-menu a:hover,
+html[data-theme="light"] .profile-menu a:hover,
+body[data-theme="light"] .profile-menu a:hover {
+  color: #fff !important;
+  background: rgba(255,255,255,.12) !important;
+}
+
+.nav-toggle,
+body.dashboard-page .nav-toggle {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  place-items: center !important;
+  padding: 0 !important;
+  line-height: 1 !important;
+  text-align: center !important;
+  font-size: 1.18rem !important;
+}
+
+.multi-document-banner,
+.multi-document-next-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  border: 1px solid rgba(255,255,255,.14);
+  background: linear-gradient(135deg, rgba(255,255,255,.09), rgba(218,23,69,.10));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 18px 40px rgba(0,0,0,.18);
+}
+
+.multi-document-next-card {
+  margin-top: 26px;
+  margin-bottom: 0;
+}
+
+.multi-document-banner > div,
+.multi-document-next-card > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.multi-document-kicker {
+  color: rgba(255,255,255,.62);
+  font-size: .72rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+
+.multi-document-banner strong,
+.multi-document-next-card strong {
+  color: #fff;
+  font-size: 1.05rem;
+  letter-spacing: -.02em;
+}
+
+.multi-document-banner small,
+.multi-document-next-card small {
+  color: rgba(255,255,255,.68);
+  max-width: min(520px, 70vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.multi-document-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.14);
+  color: #fff;
+  background: rgba(255,255,255,.08);
+  font-size: .78rem;
+  font-weight: 800;
+}
+
+.chat-secondary-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.chat-secondary-actions form {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .multi-document-banner,
+  .multi-document-next-card,
+  .chat-secondary-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .multi-document-next-card .btn-primary,
+  .multi-document-next-card .btn-secondary,
+  .chat-secondary-actions .btn-primary,
+  .chat-secondary-actions .btn-secondary,
+  .chat-secondary-actions form {
+    width: 100%;
+  }
+
+  .multi-document-banner small,
+  .multi-document-next-card small {
+    max-width: 100%;
+  }
+
+  .nav-toggle,
+  body.dashboard-page .nav-toggle {
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    height: 44px !important;
+  }
+}
+
+html[data-theme="light"] body.dashboard-page.ricoh-spotlight-enabled,
+body.dashboard-page[data-theme="light"].ricoh-spotlight-enabled {
+  background:
+    radial-gradient(circle at top, rgba(223, 37, 49, 0.08), transparent 35%),
+    linear-gradient(180deg, #fbfcff 0%, #f2f5fa 100%) !important;
+  color: var(--cream) !important;
+}
+
+/* QA patch 2026-07-06: spotlight visibility, desktop/mobile nav split, and readable multi-document UI. */
+@media (min-width: 901px) {
+  .nav-toggle,
+  body.dashboard-page .nav-toggle {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  .nav-right,
+  body.dashboard-page .nav-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    margin-left: auto !important;
+  }
+
+  .nav-links,
+  body.dashboard-page .nav-links {
+    position: static !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    width: auto !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .nav-toggle,
+  body.dashboard-page .nav-toggle {
+    display: inline-flex !important;
+    visibility: visible !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
+    padding: 0 !important;
+  }
+}
+
+body.login-page.ricoh-spotlight-enabled,
+body.printer-page.ricoh-spotlight-enabled {
+  --ricoh-spotlight-rgb: 255, 255, 255;
+  --ricoh-spotlight-blend: screen;
+}
+
+html[data-theme="light"] body.dashboard-page.ricoh-spotlight-enabled,
+body.dashboard-page[data-theme="light"].ricoh-spotlight-enabled {
+  --ricoh-spotlight-rgb: 0, 0, 0;
+  --ricoh-spotlight-blend: multiply;
+}
+
+html[data-theme="dark"] body.dashboard-page.ricoh-spotlight-enabled,
+body.dashboard-page[data-theme="dark"].ricoh-spotlight-enabled {
+  --ricoh-spotlight-rgb: 255, 255, 255;
+  --ricoh-spotlight-blend: screen;
+}
+
+.ricoh-pointer-spotlight {
+  z-index: 2147482500 !important;
+  width: clamp(190px, 28vw, 430px) !important;
+  height: clamp(190px, 28vw, 430px) !important;
+  opacity: .58 !important;
+  filter: blur(10px) !important;
+  pointer-events: none !important;
+  mix-blend-mode: var(--ricoh-spotlight-blend, screen) !important;
+  background: radial-gradient(circle,
+    rgba(var(--ricoh-spotlight-rgb, 255, 255, 255), .42) 0%,
+    rgba(var(--ricoh-spotlight-rgb, 255, 255, 255), .22) 26%,
+    rgba(var(--ricoh-spotlight-rgb, 255, 255, 255), .08) 50%,
+    transparent 72%) !important;
+}
+
+body.ricoh-spotlight-enabled > :not(.ricoh-pointer-spotlight):not(script):not(style) {
+  position: relative;
+}
+
+.multi-document-banner,
+.multi-document-next-card {
+  color: #fff !important;
+}
+
+.multi-document-banner strong,
+.multi-document-next-card strong,
+.multi-document-pill {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+
+html[data-theme="light"] .multi-document-banner,
+html[data-theme="light"] .multi-document-next-card,
+body[data-theme="light"] .multi-document-banner,
+body[data-theme="light"] .multi-document-next-card {
+  background: linear-gradient(135deg, rgba(255,255,255,.98), rgba(255,246,247,.96)) !important;
+  border-color: rgba(185, 35, 50, .18) !important;
+  box-shadow: 0 18px 38px rgba(135, 40, 48, .10), inset 0 1px 0 rgba(255,255,255,.82) !important;
+  color: #241013 !important;
+}
+
+html[data-theme="light"] .multi-document-kicker,
+body[data-theme="light"] .multi-document-kicker {
+  color: #a22230 !important;
+  -webkit-text-fill-color: #a22230 !important;
+}
+
+html[data-theme="light"] .multi-document-banner strong,
+html[data-theme="light"] .multi-document-next-card strong,
+body[data-theme="light"] .multi-document-banner strong,
+body[data-theme="light"] .multi-document-next-card strong {
+  color: #241013 !important;
+  -webkit-text-fill-color: #241013 !important;
+}
+
+html[data-theme="light"] .multi-document-banner small,
+html[data-theme="light"] .multi-document-next-card small,
+body[data-theme="light"] .multi-document-banner small,
+body[data-theme="light"] .multi-document-next-card small {
+  color: #5b6575 !important;
+  -webkit-text-fill-color: #5b6575 !important;
+}
+
+html[data-theme="light"] .multi-document-pill,
+body[data-theme="light"] .multi-document-pill {
+  background: rgba(185, 35, 50, .10) !important;
+  border-color: rgba(185, 35, 50, .18) !important;
+  color: #8d1825 !important;
+  -webkit-text-fill-color: #8d1825 !important;
+}
+
+html[data-theme="light"] .chat-input,
+html[data-theme="light"] .chat-textarea,
+body[data-theme="light"] .chat-input,
+body[data-theme="light"] .chat-textarea {
+  background: rgba(255,255,255,.96) !important;
+  color: #1f2b3d !important;
+  -webkit-text-fill-color: #1f2b3d !important;
+  border-color: rgba(155, 170, 196, .45) !important;
+}
+
+html[data-theme="light"] .chat-input::placeholder,
+html[data-theme="light"] .chat-textarea::placeholder,
+body[data-theme="light"] .chat-input::placeholder,
+body[data-theme="light"] .chat-textarea::placeholder {
+  color: #6d7888 !important;
+  -webkit-text-fill-color: #6d7888 !important;
+}
+
+/* QA hotfix 2026-07-06b: make spotlight visible, keep navbar clickable, and force desktop/mobile nav split. */
+body.ricoh-spotlight-enabled {
+  --ricoh-spotlight-rgb: 255, 255, 255;
+  --ricoh-spotlight-blend: screen;
+  isolation: isolate !important;
+}
+
+body.dashboard-page.ricoh-spotlight-enabled[data-theme="light"],
+html[data-theme="light"] body.dashboard-page.ricoh-spotlight-enabled {
+  --ricoh-spotlight-rgb: 0, 0, 0;
+  --ricoh-spotlight-blend: multiply;
+}
+
+body.dashboard-page.ricoh-spotlight-enabled[data-theme="dark"],
+html[data-theme="dark"] body.dashboard-page.ricoh-spotlight-enabled,
+body.login-page.ricoh-spotlight-enabled,
+body.printer-page.ricoh-spotlight-enabled {
+  --ricoh-spotlight-rgb: 255, 255, 255;
+  --ricoh-spotlight-blend: screen;
+}
+
+.ricoh-pointer-spotlight {
+  position: fixed !important;
+  left: var(--ricoh-pointer-x, 50vw) !important;
+  top: var(--ricoh-pointer-y, 28vh) !important;
+  width: clamp(240px, 32vw, 520px) !important;
+  height: clamp(240px, 32vw, 520px) !important;
+  border-radius: 999px !important;
+  transform: translate(-50%, -50%) !important;
+  pointer-events: none !important;
+  z-index: 2147481000 !important;
+  opacity: .72 !important;
+  filter: blur(10px) !important;
+  mix-blend-mode: var(--ricoh-spotlight-blend, screen) !important;
+  background: radial-gradient(circle,
+    rgba(var(--ricoh-spotlight-rgb, 255, 255, 255), .58) 0%,
+    rgba(var(--ricoh-spotlight-rgb, 255, 255, 255), .34) 24%,
+    rgba(var(--ricoh-spotlight-rgb, 255, 255, 255), .13) 48%,
+    transparent 72%) !important;
+}
+
+body.login-page .ricoh-pointer-spotlight,
+body.printer-page .ricoh-pointer-spotlight {
+  opacity: .86 !important;
+  filter: blur(8px) !important;
+}
+
+body.dashboard-page[data-theme="light"] .ricoh-pointer-spotlight,
+html[data-theme="light"] body.dashboard-page .ricoh-pointer-spotlight {
+  opacity: .30 !important;
+  filter: blur(14px) !important;
+}
+
+header,
+.navbar,
+body.dashboard-page header,
+body.dashboard-page .navbar {
+  z-index: 2147483000 !important;
+  pointer-events: auto !important;
+}
+
+.navbar a,
+.navbar button,
+.nav-links,
+.nav-links a,
+.profile-menu,
+.profile-menu a,
+.profile-menu-toggle {
+  pointer-events: auto !important;
+}
+
+@media (min-width: 901px) {
+  .nav-toggle,
+  body.dashboard-page .nav-toggle {
+    display: none !important;
+    visibility: hidden !important;
+    width: 0 !important;
+    min-width: 0 !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .nav-right,
+  body.dashboard-page .nav-right {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 12px !important;
+    margin-left: auto !important;
+  }
+
+  .nav-links,
+  body.dashboard-page .nav-links {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+    position: static !important;
+    flex-direction: row !important;
+    width: auto !important;
+    background: transparent !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .nav-toggle,
+  body.dashboard-page .nav-toggle {
+    display: inline-flex !important;
+    visibility: visible !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
+  }
+}
+
+
+/* QA hotfix 2026-07-06c: hard fallback spotlight + navbar click layer. */
+body.ricoh-spotlight-enabled .ricoh-pointer-spotlight,
+body.login-page .ricoh-pointer-spotlight,
+body.printer-page .ricoh-pointer-spotlight,
+body.dashboard-page .ricoh-pointer-spotlight {
+  position: fixed !important;
+  display: block !important;
+  visibility: visible !important;
+  left: var(--ricoh-pointer-x, 50vw) !important;
+  top: var(--ricoh-pointer-y, 28vh) !important;
+  width: clamp(260px, 30vw, 430px) !important;
+  height: clamp(260px, 30vw, 430px) !important;
+  border-radius: 999px !important;
+  transform: translate(-50%, -50%) !important;
+  pointer-events: none !important;
+  opacity: .72 !important;
+  filter: blur(18px) !important;
+  mix-blend-mode: normal !important;
+  z-index: 0 !important;
+  background: radial-gradient(circle,
+    rgba(255,255,255,.68) 0%,
+    rgba(255,255,255,.42) 22%,
+    rgba(255,255,255,.18) 48%,
+    rgba(255,255,255,0) 74%) !important;
+}
+
+html[data-theme="light"] body.dashboard-page .ricoh-pointer-spotlight,
+body.dashboard-page[data-theme="light"] .ricoh-pointer-spotlight {
+  background: radial-gradient(circle,
+    rgba(0,0,0,.28) 0%,
+    rgba(0,0,0,.18) 24%,
+    rgba(0,0,0,.08) 50%,
+    rgba(0,0,0,0) 76%) !important;
+  opacity: .72 !important;
+}
+
+header,
+.navbar,
+body.dashboard-page header,
+body.dashboard-page .navbar {
+  position: fixed !important;
+  z-index: 1000008 !important;
+  pointer-events: auto !important;
+  overflow: visible !important;
+}
+
+.nav-profile,
+body.dashboard-page .nav-profile {
+  position: relative !important;
+  z-index: 1000010 !important;
+  pointer-events: auto !important;
+}
+
+.profile-menu-toggle,
+body.dashboard-page .profile-menu-toggle,
+.navbar a,
+.navbar button,
+.nav-links,
+.nav-links a {
+  pointer-events: auto !important;
+}
+
+.profile-menu,
+body.dashboard-page .profile-menu {
+  z-index: 1000011 !important;
+  pointer-events: auto !important;
+}
+
+.profile-menu.show,
+body.dashboard-page .profile-menu.show,
+.nav-profile.force-open .profile-menu,
+body.dashboard-page .nav-profile.force-open .profile-menu {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+@media (min-width: 901px) {
+  .desktop-only,
+  body.dashboard-page .desktop-only {
+    display: flex !important;
+  }
+
+  .mobile-only,
+  body.dashboard-page .mobile-only {
+    display: none !important;
+  }
+}
+
+
+/* QA hotfix 2026-07-06d: final background-only spotlight + dashboard dropdown layer */
+body.ricoh-spotlight-enabled {
+  position: relative !important;
+  isolation: isolate !important;
+}
+body.ricoh-spotlight-enabled .ricoh-pointer-spotlight,
+body.login-page .ricoh-pointer-spotlight,
+body.printer-page .ricoh-pointer-spotlight,
+body.dashboard-page .ricoh-pointer-spotlight {
+  z-index: 0 !important;
+  opacity: .70 !important;
+  filter: blur(18px) !important;
+  pointer-events: none !important;
+}
+body.ricoh-spotlight-enabled > :not(.ricoh-pointer-spotlight):not(script):not(style) {
+  position: relative !important;
+  z-index: 1 !important;
+}
+body.dashboard-page header,
+body.dashboard-page .navbar {
+  z-index: 20000 !important;
+  overflow: visible !important;
+  pointer-events: auto !important;
+}
+body.dashboard-page .nav-right,
+body.dashboard-page .nav-profile,
+body.dashboard-page .profile-menu-toggle {
+  position: relative !important;
+  z-index: 20001 !important;
+  pointer-events: auto !important;
+}
+body.dashboard-page .profile-menu,
+body.dashboard-page .profile-menu.show,
+body.dashboard-page .nav-profile.force-open .profile-menu {
+  z-index: 20002 !important;
+  pointer-events: auto !important;
+}
+
+
+/* QA hotfix 2026-07-06e: dashboard navbar click safety + profile dropdown fallback */
+body.dashboard-page header {
+    position: fixed !important;
+    top: 16px !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 2147483000 !important;
+    pointer-events: none !important;
+    overflow: visible !important;
+}
+body.dashboard-page header .navbar,
+body.dashboard-page .navbar {
+    pointer-events: auto !important;
+    z-index: 2147483001 !important;
+    overflow: visible !important;
+}
+body.dashboard-page .navbar a,
+body.dashboard-page .navbar button,
+body.dashboard-page .nav-links,
+body.dashboard-page .nav-profile,
+body.dashboard-page .profile-menu,
+body.dashboard-page .profile-menu a {
+    pointer-events: auto !important;
+}
+body.dashboard-page .nav-profile:focus-within .profile-menu,
+body.dashboard-page .nav-profile:hover .profile-menu,
+body.dashboard-page .profile-menu.show,
+body.dashboard-page .nav-profile.force-open .profile-menu {
+    display: flex !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translateY(0) !important;
+}
+body.dashboard-page .app,
+body.dashboard-page .sidebar,
+body.dashboard-page .main-area,
+body.dashboard-page .right-panel {
+    z-index: 1 !important;
+}
+
+/* QA hotfix 2026-07-06f: final dashboard nav safety and restored result animations */
+body.dashboard-page header {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 2147483000 !important;
+    pointer-events: auto !important;
+    overflow: visible !important;
+}
+body.dashboard-page .navbar {
+    position: fixed !important;
+    top: 16px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: min(1120px, calc(100% - 32px)) !important;
+    z-index: 2147483001 !important;
+    pointer-events: auto !important;
+    overflow: visible !important;
+}
+body.dashboard-page .navbar *,
+body.dashboard-page .profile-menu,
+body.dashboard-page .profile-menu * {
+    pointer-events: auto !important;
+}
+body.dashboard-page .profile-menu.show,
+body.dashboard-page .nav-profile.force-open .profile-menu {
+    display: flex !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translateY(0) !important;
+}
+
+/* QA hotfix 2026-07-06g: clean dashboard nav layer, printer login card mask, and deterministic result animations */
+body.dashboard-page header,
+body.dashboard-page .navbar,
+body.dashboard-page #mainNavbar {
+    position: fixed !important;
+    overflow: visible !important;
+    pointer-events: auto !important;
+    z-index: 2147483001 !important;
+}
+body.dashboard-page header {
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    height: 90px !important;
+    background: transparent !important;
+}
+body.dashboard-page #mainNavbar {
+    top: 16px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: min(1120px, calc(100% - 32px)) !important;
+}
+body.dashboard-page .navbar a,
+body.dashboard-page .navbar button,
+body.dashboard-page .nav-right,
+body.dashboard-page .nav-links,
+body.dashboard-page .nav-profile,
+body.dashboard-page .profile-menu,
+body.dashboard-page .profile-menu a {
+    pointer-events: auto !important;
+    position: relative !important;
+    z-index: 2147483002 !important;
+}
+body.dashboard-page .profile-menu.show,
+body.dashboard-page .nav-profile.force-open .profile-menu,
+body.dashboard-page .nav-profile:hover .profile-menu,
+body.dashboard-page .nav-profile:focus-within .profile-menu {
+    display: flex !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translateY(0) !important;
+    pointer-events: auto !important;
+}
+body.dashboard-page .app,
+body.dashboard-page .sidebar,
+body.dashboard-page .main-area,
+body.dashboard-page .right-panel {
+    position: relative !important;
+    z-index: 1 !important;
+}
+body.dashboard-page .dashboard-navbar-spacer { height: 104px !important; }
+
+/* Keep the printer/login printout opaque so the spotlight never appears through the login card. */
+body.printer-page #paper-strip,
+body.printer-page #paper-strip::before,
+body.printer-page #iframe-wrap,
+body.printer-page #login-iframe,
+body.printer-preview-login,
+body.printer-preview-login .container,
+body.printer-preview-login .container::before {
+    background-color: #25252b !important;
+}
+body.printer-page #paper-strip,
+body.printer-preview-login .container {
+    isolation: isolate !important;
+    opacity: 1 !important;
+}
+body.printer-page.printer-paper-active .ricoh-pointer-spotlight,
+body.printer-page.printer-paper-ready .ricoh-pointer-spotlight {
+    opacity: 0 !important;
+    visibility: hidden !important;
+}
+
+@keyframes ricohResultCardInG {
+    from { opacity: 0; transform: translateY(18px) scale(.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes ricohScorePulseInG {
+    from { opacity: .35; filter: blur(2px); transform: translateY(4px); }
+    to { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+.feedback-container .result-header-row,
+.feedback-container .generation-note,
+.feedback-container .feedback-result-actions,
+.feedback-container .summary-card,
+.feedback-container .feedback-card,
+.feedback-container .feedback-grid,
+.feedback-container .score-section,
+.feedback-container .feedback-stack-layout .feedback-card,
+.feedback-container .multi-document-next-card,
+.loading-overlay:not(.hidden) .loading-card {
+    animation-name: ricohResultCardInG !important;
+    animation-duration: .52s !important;
+    animation-timing-function: cubic-bezier(.16, 1, .3, 1) !important;
+    animation-fill-mode: both !important;
+}
+.feedback-container .feedback-card:nth-of-type(1) { animation-delay: .03s !important; }
+.feedback-container .feedback-grid { animation-delay: .08s !important; }
+.feedback-container .score-section { animation-delay: .13s !important; }
+.feedback-container .feedback-stack-layout .feedback-card:nth-child(1) { animation-delay: .18s !important; }
+.feedback-container .feedback-stack-layout .feedback-card:nth-child(2) { animation-delay: .24s !important; }
+.feedback-container .feedback-stack-layout .feedback-card:nth-child(3) { animation-delay: .30s !important; }
+.feedback-container .multi-document-next-card { animation-delay: .36s !important; }
+.feedback-container .score-section .bar .fill,
+.feedback-container .score-section .score-bar .fill {
+    width: 0 !important;
+    transition: width .9s cubic-bezier(.16, 1, .3, 1) !important;
+}
+.feedback-container .score-section.scores-animated .bar .fill,
+.feedback-container .score-section.scores-animated .score-bar .fill,
+.feedback-container .score-section:hover .bar .fill,
+.feedback-container .score-section:hover .score-bar .fill {
+    width: var(--target-width, 0%) !important;
+}
+.feedback-container .score-section.scores-animated .score-number,
+.feedback-container .score-section:hover .score-number {
+    animation: ricohScorePulseInG .35s ease both !important;
+}
+@media (prefers-reduced-motion: reduce) {
+    .feedback-container .result-header-row,
+    .feedback-container .generation-note,
+    .feedback-container .feedback-result-actions,
+    .feedback-container .summary-card,
+    .feedback-container .feedback-card,
+    .feedback-container .feedback-grid,
+    .feedback-container .score-section,
+    .feedback-container .feedback-stack-layout .feedback-card,
+    .feedback-container .multi-document-next-card,
+    .loading-overlay:not(.hidden) .loading-card {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}
+body.login-page .container {
+    background-color: #25252b !important;
+    isolation: isolate !important;
+}
+body.login-page .container::before {
+    background-color: #25252b !important;
+}

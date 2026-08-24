@@ -1,0 +1,34 @@
+@page
+@model RicohAiDocumentPortal.Pages.Account.LogoutModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Logging out...</title>
+</head>
+<body style="background:#25252b;color:#fff;display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:Arial,sans-serif;">
+    <p>Logging out...</p>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-app.js";
+        import { getAuth, signOut } from "https://www.gstatic.com/firebasejs/11.3.1/firebase-auth.js";
+        const firebaseConfig = {
+          apiKey: "YOUR_FIREBASE_API_KEY",
+          authDomain: "YOUR_FIREBASE_AUTH_DOMAIN",
+          projectId: "YOUR_FIREBASE_PROJECT_ID",
+          storageBucket: "YOUR_FIREBASE_STORAGE_BUCKET",
+          messagingSenderId: "YOUR_FIREBASE_MESSAGING_SENDER_ID",
+          appId: "YOUR_FIREBASE_APP_ID",
+          measurementId: "YOUR_FIREBASE_MEASUREMENT_ID"
+        };
+        try {
+          const app = initializeApp(firebaseConfig);
+          await signOut(getAuth(app));
+        } catch (_) {}
+        window.location.replace('/Account/Login');
+    </script>
+</body>
+</html>
